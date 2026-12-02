@@ -31,13 +31,11 @@
   }
 
   // 2. Control de visualización:
-  const path = window.location.pathname;
-  const isDirectHome = (path === '' || path === '/' || path.endsWith('index.html')) && (!window.location.hash || window.location.hash === '#inicio');
   const forceIntro = urlParams.get('intro') === '1' || urlParams.get('replay') === '1';
 
-  // Solo se omite si NO está en el home y ya se mostró en esta sesión
+  // Mostrar únicamente la primera vez que el usuario entra al sitio en la sesión actual
   try {
-    if (!forceIntro && !isDirectHome && sessionStorage.getItem(PRELOADER_SESSION_KEY)) {
+    if (!forceIntro && sessionStorage.getItem(PRELOADER_SESSION_KEY)) {
       dismissImmediately();
       return;
     }
@@ -222,6 +220,9 @@
     let badges = preloader.querySelectorAll('.vp-slide-product-badge');
     let totalSlides = slides.length;
     let isDismissed = false;
+    try {
+      sessionStorage.setItem(PRELOADER_SESSION_KEY, 'true');
+    } catch (err) {}
 
     // Barra de progreso sincronizada
     requestAnimationFrame(() => {

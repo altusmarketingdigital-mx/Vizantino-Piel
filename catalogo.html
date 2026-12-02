@@ -936,7 +936,8 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
         <div class="space-y-2">
           <div class="rounded-lg overflow-hidden bg-black/50 aspect-square border border-cardBorder/60 relative group">
-            <img id="qvImage" src="" alt="" class="w-full h-full object-cover transition-transform duration-300">
+            <img id="qvImage" src="" alt="" class="w-full h-full object-cover transition-all duration-300">
+            <div id="qvColorOverlay" class="absolute inset-0 pointer-events-none transition-all duration-300 opacity-0"></div>
             <div id="qvImageCountIndicator" class="absolute bottom-2 right-2 px-2 py-0.5 bg-black/70 backdrop-blur-sm text-[10px] text-zinc-300 rounded border border-white/10 hidden">
               1 / 1
             </div>
@@ -972,11 +973,8 @@
             <span class="text-[11px] font-semibold text-zinc-300 block uppercase tracking-wider">
               Tono de Piel: <strong id="qvSelectedColorName" class="text-gold-400 font-medium">Negro Ónix</strong>
             </span>
-            <div class="flex items-center gap-2.5" id="qvColorSwatches">
-              <button type="button" onclick="selectQuickViewColor('Negro Ónix', '#1a1a1a')" class="color-swatch active w-7 h-7 rounded-full border-2 border-gold-400 bg-neutral-900 shadow transition transform hover:scale-110" title="Negro Ónix"></button>
-              <button type="button" onclick="selectQuickViewColor('Café Tabaco', '#4a2e18')" class="color-swatch w-7 h-7 rounded-full border border-cardBorder bg-[#4a2e18] shadow transition transform hover:scale-110" title="Café Tabaco"></button>
-              <button type="button" onclick="selectQuickViewColor('Miel Silvestre', '#a86527')" class="color-swatch w-7 h-7 rounded-full border border-cardBorder bg-[#a86527] shadow transition transform hover:scale-110" title="Miel Silvestre"></button>
-              <button type="button" onclick="selectQuickViewColor('Vino Cherry', '#54121d')" class="color-swatch w-7 h-7 rounded-full border border-cardBorder bg-[#54121d] shadow transition transform hover:scale-110" title="Vino Cherry"></button>
+            <div class="flex flex-wrap items-center gap-2.5" id="qvColorSwatches">
+              <!-- Se llena dinámicamente según el producto -->
             </div>
           </div>
 
@@ -993,7 +991,10 @@
           </div>
           <p id="qvDescription" class="text-xs text-zinc-400 leading-relaxed"></p>
           
-          <div class="pt-4 border-t border-cardBorder space-y-3">
+          <div class="pt-4 border-t border-cardBorder space-y-2.5">
+            <button id="qvCustomizeBtn" type="button" class="w-full py-3 bg-[#231b15] hover:bg-[#2e231b] border border-gold-500/60 hover:border-gold-400 text-gold-300 font-bold text-xs tracking-widest uppercase rounded transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Personalizar ahora
+            </button>
             <button id="qvAddBtn" class="w-full py-3 bg-gold-500 hover:bg-gold-400 text-carbon font-bold text-xs tracking-widest uppercase rounded transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-bag-shopping"></i> Añadir a la Bolsa
             </button>
@@ -3565,12 +3566,15 @@
             .order('id', { ascending: true });
 
           if (!error && data && data.length > 0) {
-            products = data.map(p => ({
-              ...p,
-              image: (p.image || '').replace('vizantinopiel.com/products/', 'vizantino.com/products/'),
-              images: Array.isArray(p.images) ? p.images.map(img => (img || '').replace('vizantinopiel.com/products/', 'vizantino.com/products/')) : p.images,
-              price: parseFloat(p.price)
-            }));
+            products = data.map(p => {
+              const mapped = {
+                ...p,
+                image: (p.image || '').replace('vizantinopiel.com/products/', 'vizantino.com/products/'),
+                images: Array.isArray(p.images) ? p.images.map(img => (img || '').replace('vizantinopiel.com/products/', 'vizantino.com/products/')) : p.images,
+                price: parseFloat(p.price)
+              };
+              return typeof normalizeVizantinoProduct === 'function' ? normalizeVizantinoProduct(mapped) : mapped;
+            });
             try {
               // Guardar solo metadatos ligeros en localStorage para evitar QuotaExceededError
               const lightweightProducts = products.map(p => {
@@ -3597,7 +3601,7 @@
       const stored = localStorage.getItem(STORAGE_KEY_PRODUCTS);
       if (stored) {
         try {
-          products = JSON.parse(stored);
+          products = JSON.parse(stored).map(p => typeof normalizeVizantinoProduct === 'function' ? normalizeVizantinoProduct(p) : p);
         } catch (e) {
           products = [];
         }
@@ -4227,6 +4231,9 @@
       container.innerHTML = filtered.map(product => {
         const isOutOfStock = product.stock <= 0;
         const isLowStock = product.stock > 0 && product.stock <= 5;
+        const canCustomize = typeof isProductCustomizable === 'function' ? isProductCustomizable(product) : true;
+        const prodColors = typeof getProductColors === 'function' ? getProductColors(product) : [];
+        const defaultColorName = prodColors.length > 0 ? prodColors[0].name : 'Negro Ónix';
 
         let badgeStock = '';
         if (isOutOfStock) {
@@ -4236,6 +4243,12 @@
         } else {
           badgeStock = `<span class="bg-emerald-900/80 text-emerald-200 border border-emerald-500/50 text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded font-bold">Disponible</span>`;
         }
+
+        const colorDotsHtml = prodColors.length > 0 ? `
+          <div class="flex items-center gap-1.5 mt-2">
+            ${prodColors.slice(0, 5).map(c => `<span title="${c.name}" style="background-color:${c.hex};" class="w-3 h-3 rounded-full border border-white/25 inline-block"></span>`).join('')}
+            ${prodColors.length > 5 ? `<span class="text-[10px] text-zinc-400">+${prodColors.length - 5}</span>` : ''}
+          </div>` : '';
 
         return `
           <div class="group bg-cardBg rounded-lg border border-cardBorder hover:border-gold-500/50 transition-all duration-300 flex flex-col justify-between overflow-hidden relative">
@@ -4266,22 +4279,31 @@
                 <p class="text-zinc-400 text-xs mt-1 line-clamp-2 leading-relaxed">
                   ${product.description}
                 </p>
+                ${colorDotsHtml}
               </div>
 
-              <div class="pt-3 border-t border-cardBorder flex items-center justify-between">
-                <div>
-                  <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Precio</span>
-                  <span class="font-serif text-xl font-bold text-gold-300">
-                    ${product.price.toLocaleString('es-MX')} <span class="text-[10px] text-zinc-400 font-sans">MXN</span>
-                  </span>
-                </div>
+              <div class="pt-3 border-t border-cardBorder space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Precio</span>
+                    <span class="font-serif text-xl font-bold text-gold-300">
+                      ${product.price.toLocaleString('es-MX')} <span class="text-[10px] text-zinc-400 font-sans">MXN</span>
+                    </span>
+                  </div>
 
-                <button onclick="addToCart(${product.id})" 
-                        ${isOutOfStock ? 'disabled' : ''} 
-                        class="px-4 py-2.5 ${isOutOfStock ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed' : 'bg-gold-500 hover:bg-gold-400 text-carbon shadow-md shadow-gold-500/10'} font-bold text-xs tracking-wider uppercase rounded transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-plus text-[11px]"></i>
-                  <span>${isOutOfStock ? 'Sin Stock' : 'Añadir'}</span>
-                </button>
+                  <button onclick="addToCart(${product.id})" 
+                          ${isOutOfStock ? 'disabled' : ''} 
+                          class="px-4 py-2.5 ${isOutOfStock ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed' : 'bg-gold-500 hover:bg-gold-400 text-carbon shadow-md shadow-gold-500/10'} font-bold text-xs tracking-wider uppercase rounded transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-plus text-[11px]"></i>
+                    <span>${isOutOfStock ? 'Sin Stock' : 'Añadir'}</span>
+                  </button>
+                </div>
+                ${canCustomize ? `
+                <button type="button" onclick="openSimulatorModal(${product.id}, '${defaultColorName.replace(/'/g, "\\'")}')"
+                        class="w-full py-2 bg-[#231b15] hover:bg-[#2e231b] border border-gold-500/50 hover:border-gold-400 text-gold-300 font-semibold text-[11px] tracking-wider uppercase rounded transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i class="fa-solid fa-wand-magic-sparkles text-gold-400"></i>
+                  <span>Personalizar ahora</span>
+                </button>` : ''}
               </div>
             </div>
           </div>
@@ -4294,6 +4316,7 @@
     ========================================== */
     
     let currentSelectedColor = 'Negro Ónix';
+    let currentQuickViewProduct = null;
 
     function selectQuickViewColor(colorName, colorHex) {
       currentSelectedColor = colorName;
@@ -4302,11 +4325,20 @@
 
       document.querySelectorAll('#qvColorSwatches .color-swatch').forEach(btn => {
         if (btn.getAttribute('title') === colorName) {
-          btn.className = "color-swatch active w-7 h-7 rounded-full border-2 border-gold-400 shadow-md transition transform scale-110 ring-2 ring-gold-500/40";
+          btn.className = "color-swatch active w-7 h-7 rounded-full border-2 border-gold-400 shadow-md transition transform scale-110 ring-2 ring-gold-500/40 cursor-pointer";
         } else {
-          btn.className = "color-swatch w-7 h-7 rounded-full border border-cardBorder shadow transition transform hover:scale-110 opacity-70 hover:opacity-100";
+          btn.className = "color-swatch w-7 h-7 rounded-full border border-cardBorder shadow transition transform hover:scale-110 opacity-70 hover:opacity-100 cursor-pointer";
         }
       });
+
+      if (currentQuickViewProduct && typeof applyColorMockupEffect === 'function') {
+        const qvImg = document.getElementById('qvImage');
+        const qvOverlay = document.getElementById('qvColorOverlay');
+        const colors = typeof getProductColors === 'function' ? getProductColors(currentQuickViewProduct) : [];
+        const colorObj = colors.find(c => c.name === colorName) || { name: colorName, hex: colorHex };
+        const isFirst = colors.length > 0 && colors[0].name === colorName;
+        applyColorMockupEffect(qvImg, qvOverlay, colorObj, currentQuickViewProduct, isFirst);
+      }
     }
   
     function setQuickViewMainImage(url, el) {
@@ -4325,6 +4357,7 @@
     function openQuickView(id) {
       const prod = products.find(p => p.id === id);
       if (!prod) return;
+      currentQuickViewProduct = prod;
 
       // Imágenes del producto (hasta 5)
       let prodImages = [];
@@ -4364,7 +4397,19 @@
       }
 
       document.getElementById('qvCategory').textContent = prod.category + " • Tlaquepaque, Jal.";
-      selectQuickViewColor('Negro Ónix', '#1a1a1a');
+      const swatchesContainer = document.getElementById('qvColorSwatches');
+      const prodColors = typeof getProductColors === 'function' ? getProductColors(prod) : [{ name: 'Negro Ónix', hex: '#1a1a1a' }];
+      if (swatchesContainer) {
+        swatchesContainer.innerHTML = prodColors.map((c, idx) => `
+          <button type="button" onclick="selectQuickViewColor('${c.name.replace(/'/g, "\\'")}', '${c.hex}')"
+                  style="background-color: ${c.hex};"
+                  class="color-swatch ${idx === 0 ? 'active border-2 border-gold-400 scale-110 ring-2 ring-gold-500/40' : 'border border-cardBorder opacity-70 hover:opacity-100'} w-7 h-7 rounded-full shadow transition transform hover:scale-110 cursor-pointer"
+                  title="${c.name}"></button>
+        `).join('');
+      }
+      if (prodColors.length > 0) {
+        selectQuickViewColor(prodColors[0].name, prodColors[0].hex);
+      }
       const dimText = document.getElementById('qvDimensionsText');
       const capText = document.getElementById('qvCapacityText');
       if (dimText && capText) {
@@ -4415,6 +4460,22 @@
           addToCart(prod.id);
           closeQuickView();
         };
+      }
+
+      const customizeBtn = document.getElementById('qvCustomizeBtn');
+      if (customizeBtn) {
+        const canCustomize = typeof isProductCustomizable === 'function' ? isProductCustomizable(prod) : true;
+        if (canCustomize) {
+          customizeBtn.classList.remove('hidden');
+          customizeBtn.onclick = () => {
+            closeQuickView();
+            if (typeof openSimulatorModal === 'function') {
+              openSimulatorModal(prod.id, currentSelectedColor);
+            }
+          };
+        } else {
+          customizeBtn.classList.add('hidden');
+        }
       }
 
       const qvEditBtn = document.getElementById('qvEditAdminBtn');
@@ -6783,6 +6844,7 @@
     </div>
   </div>
 
+  <script src="customizer-studio.js"></script>
   <script src="welcome-preloader.js"></script>
 </body>
 </html>
