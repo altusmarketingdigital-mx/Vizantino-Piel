@@ -200,8 +200,13 @@
       <span>Usa el buscador para localizar productos por <b class="text-white">Nombre, SKU o Código</b></span>
     </div>
 
-    <!-- Datos del Vendedor y Cerrar Sesión -->
-    <div class="flex items-center space-x-3">
+    <!-- Datos del Vendedor, Configurar Hardware y Cerrar Sesión -->
+    <div class="flex items-center space-x-2 sm:space-x-3">
+      <button onclick="openHardwareConfigModal()" class="bg-[#1e1510] hover:bg-brandGold/20 border border-brandBorder hover:border-brandGold/60 text-brandGoldLight text-xs px-3 py-2 rounded-xl transition flex items-center gap-2 shadow cursor-pointer" title="Configurar Lector de Barras e Impresora de Tickets">
+        <i class="fa-solid fa-print text-brandGold"></i>
+        <span class="hidden md:inline font-semibold">Lector / Impresora</span>
+        <span id="hardwareStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      </button>
       <div class="text-right hidden sm:block">
         <p class="text-xs font-bold text-white flex items-center gap-1.5 justify-end">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -209,7 +214,7 @@
         </p>
         <p class="text-[10px] text-brandGold font-mono">ID: CAJ-01</p>
       </div>
-      <button onclick="logoutCaja()" class="bg-[#1e1510] hover:bg-rose-500/20 hover:text-rose-300 border border-brandBorder hover:border-rose-500/40 text-brandGoldLight text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-2 shadow" title="Cerrar sesión de caja">
+      <button onclick="logoutCaja()" class="bg-[#1e1510] hover:bg-rose-500/20 hover:text-rose-300 border border-brandBorder hover:border-rose-500/40 text-brandGoldLight text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-2 shadow cursor-pointer" title="Cerrar sesión de caja">
         <i class="fa-solid fa-power-off text-rose-400"></i>
         <span class="hidden sm:inline font-semibold">Salir</span>
       </button>
@@ -529,6 +534,150 @@
       <div class="flex justify-end space-x-2 pt-2 border-t border-brandBorder">
         <button onclick="closeModal('newCustomerModal')" class="px-3.5 py-2 text-brandMuted hover:text-white">Cancelar</button>
         <button onclick="saveQuickCustomer()" class="bg-brandGold hover:bg-brandGoldHover text-brandDark font-bold px-4 py-2 rounded-xl shadow">Guardar y Seleccionar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIGURACIÓN: LECTOR DE CÓDIGO DE BARRAS E IMPRESORA DE TICKETS -->
+  <div id="hardwareConfigModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-[#18110c] border border-brandGold/40 rounded-2xl w-full max-w-2xl p-5 sm:p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto text-xs">
+      <div class="flex items-center justify-between border-b border-brandBorder pb-3">
+        <div>
+          <h3 class="font-serif font-bold text-lg text-white flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-brandGold"></i> Configuración de Hardware POS
+          </h3>
+          <p class="text-[11px] text-brandMuted">Configura tu lector de código de barras (USB/Bluetooth) y tu impresora térmica de tickets.</p>
+        </div>
+        <button onclick="closeModal('hardwareConfigModal')" class="text-brandMuted hover:text-white p-1.5 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- SECCIÓN 1: LECTOR DE CÓDIGO DE BARRAS -->
+        <div class="bg-[#120c09] border border-brandBorder rounded-xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-brandBorder/60 pb-2">
+            <h4 class="font-bold text-brandGoldLight uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-barcode text-brandGold"></i> Lector de Código de Barras
+            </h4>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">HID / Teclado</span>
+          </div>
+
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <div>
+              <span class="text-white font-semibold block">Escucha global en caja</span>
+              <span class="text-[10px] text-brandMuted">Detecta escaneos aunque no estés en el buscador</span>
+            </div>
+            <input type="checkbox" id="cfgScannerGlobal" class="accent-amber-500 w-4 h-4 cursor-pointer">
+          </label>
+
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <div>
+              <span class="text-white font-semibold block">Agregar directo al ticket</span>
+              <span class="text-[10px] text-brandMuted">Suma el producto automáticamente si coincide el código</span>
+            </div>
+            <input type="checkbox" id="cfgScannerAutoAdd" class="accent-amber-500 w-4 h-4 cursor-pointer">
+          </label>
+
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <div>
+              <span class="text-white font-semibold block">Sonido (Beep) al escanear</span>
+              <span class="text-[10px] text-brandMuted">Confirmación sonora al leer un producto</span>
+            </div>
+            <input type="checkbox" id="cfgScannerBeep" class="accent-amber-500 w-4 h-4 cursor-pointer">
+          </label>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Sufijo de lectura</label>
+              <select id="cfgScannerSuffix" class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
+                <option value="Enter">Enter (Estándar)</option>
+                <option value="Tab">Tabulador</option>
+                <option value="Both">Enter o Tab</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Velocidad máx (ms)</label>
+              <input type="number" id="cfgScannerMaxDelay" min="20" max="200" step="10" value="65"
+                     class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
+            </div>
+          </div>
+
+          <!-- Prueba en vivo del lector -->
+          <div class="pt-2 border-t border-brandBorder/60 space-y-1.5">
+            <label class="block text-[10px] uppercase text-brandGold font-semibold">Probar lector en vivo:</label>
+            <input type="text" id="cfgScannerTestInput" placeholder="Haz clic aquí y escanea un código..."
+                   onkeydown="handleScannerTestKeydown(event)"
+                   class="w-full bg-[#0d0907] border border-brandGold/40 text-white rounded-lg px-3 py-2 outline-none focus:border-brandGold font-mono text-xs">
+            <p id="cfgScannerTestResult" class="text-[10px] text-brandMuted italic">Esperando lectura de prueba...</p>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 2: IMPRESORA DE TICKETS -->
+        <div class="bg-[#120c09] border border-brandBorder rounded-xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-brandBorder/60 pb-2">
+            <h4 class="font-bold text-brandGoldLight uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-print text-brandGold"></i> Impresora de Tickets
+            </h4>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Térmica</span>
+          </div>
+
+          <div>
+            <label class="block text-[10px] uppercase text-brandMuted mb-1">Modo de impresión al cobrar</label>
+            <select id="cfgPrinterMode" class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
+              <option value="thermal_print">Impresora Térmica Directa (Navegador)</option>
+              <option value="pdf">Descargar PDF Térmico</option>
+              <option value="both">Ambos (Imprimir + Descargar PDF)</option>
+              <option value="none">No imprimir automáticamente</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Ancho de papel</label>
+              <select id="cfgPaperWidth" class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
+                <option value="80">80 mm (Estándar)</option>
+                <option value="58">58 mm (Mini / Portátil)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Copias por venta</label>
+              <select id="cfgPrinterCopies" class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
+                <option value="1">1 copia (Cliente)</option>
+                <option value="2">2 copias (Cliente + Caja)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] uppercase text-brandMuted mb-1">Nombre / Dirección en encabezado</label>
+            <input type="text" id="cfgTicketHeader" placeholder="Ej. Sucursal Tlaquepaque Centro"
+                   class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
+          </div>
+
+          <div>
+            <label class="block text-[10px] uppercase text-brandMuted mb-1">Mensaje pie de ticket</label>
+            <input type="text" id="cfgTicketFooter" placeholder="¡Gracias por su compra!"
+                   class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
+          </div>
+
+          <button type="button" onclick="printTestTicket()"
+                  class="w-full py-2.5 bg-[#1e1510] hover:bg-brandGold/20 border border-brandGold/50 text-brandGoldLight font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-receipt text-brandGold"></i> Imprimir Ticket de Prueba
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-brandBorder">
+        <span class="text-[11px] text-brandMuted">
+          <i class="fa-solid fa-circle-info text-brandGold mr-1"></i> La configuración se guarda automáticamente en esta terminal.
+        </span>
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button type="button" onclick="closeModal('hardwareConfigModal')" class="px-4 py-2 text-brandMuted hover:text-white cursor-pointer">Cancelar</button>
+          <button type="button" onclick="saveHardwareConfig()" class="bg-brandGold hover:bg-brandGoldHover text-brandDark font-bold px-5 py-2 rounded-xl shadow cursor-pointer">
+            Guardar Configuración
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1191,8 +1340,8 @@
         }
       }
 
-      // Imprimir Ticket Térmico en PDF
-      printSaleTicketPDF(folio, customer, total, methodDetail);
+      // Imprimir / Generar Ticket según configuración de impresora
+      dispatchTicketPrint(folio, customer, total, methodDetail, cart);
 
       alert(`¡Venta ${folio} concretada con éxito por $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN con pago en ${methodDetail}!`);
 
@@ -1204,29 +1353,34 @@
       document.getElementById('currentTicketFolio').textContent = `VEN-0${ticketCounter}`;
     }
 
-    function printSaleTicketPDF(folio, customer, total, method) {
+    function printSaleTicketPDF(folio, customer, total, method, itemsSnapshot) {
       if (!window.jspdf || !window.jspdf.jsPDF) return;
       const { jsPDF } = window.jspdf;
+      const widthMm = Number(hardwareConfig?.paperWidth) || 80;
+      const items = Array.isArray(itemsSnapshot) && itemsSnapshot.length > 0 ? itemsSnapshot : cart;
       
       const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
-        format: [80, 160] // Formato ticket térmico 80mm
+        format: [widthMm, 160]
       });
+
+      const rightX = widthMm - 5;
+      const centerX = widthMm / 2;
 
       // Encabezado
       doc.setFillColor(18, 13, 10);
-      doc.rect(0, 0, 80, 15, 'F');
+      doc.rect(0, 0, widthMm, 15, 'F');
 
       doc.setTextColor(198, 164, 119);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      doc.text('VIZANTINO PIEL', 40, 7, { align: 'center' });
+      doc.setFontSize(widthMm === 58 ? 9.5 : 11);
+      doc.text('VIZANTINO PIEL', centerX, 7, { align: 'center' });
 
       doc.setTextColor(245, 235, 225);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6.5);
-      doc.text('TICKET DE VENTA MOSTRADOR', 40, 11, { align: 'center' });
+      doc.setFontSize(6);
+      doc.text(hardwareConfig?.ticketHeader || 'TICKET DE VENTA MOSTRADOR', centerX, 11, { align: 'center' });
 
       let y = 20;
       doc.setTextColor(20, 20, 20);
@@ -1243,33 +1397,33 @@
 
       y += 3;
       doc.setDrawColor(200, 200, 200);
-      doc.line(5, y, 75, y);
+      doc.line(5, y, rightX, y);
       y += 4;
 
       // Artículos
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(6.5);
       doc.text('CANT  DESCRIPCIÓN', 5, y);
-      doc.text('TOTAL', 75, y, { align: 'right' });
+      doc.text('TOTAL', rightX, y, { align: 'right' });
       y += 3;
 
       doc.setFont('helvetica', 'normal');
-      cart.forEach(item => {
+      items.forEach(item => {
         const lineTotal = item.price * item.qty;
-        doc.text(`${item.qty}x   ${item.name.substring(0, 26)}`, 5, y);
-        doc.text(`$${lineTotal.toFixed(2)}`, 75, y, { align: 'right' });
+        doc.text(`${item.qty}x   ${String(item.name || '').substring(0, widthMm === 58 ? 18 : 26)}`, 5, y);
+        doc.text(`$${lineTotal.toFixed(2)}`, rightX, y, { align: 'right' });
         y += 4;
       });
 
       y += 2;
-      doc.line(5, y, 75, y);
+      doc.line(5, y, rightX, y);
       y += 5;
 
       // Total & Método de Pago
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
+      doc.setFontSize(widthMm === 58 ? 8 : 9);
       doc.text('TOTAL A PAGAR:', 5, y);
-      doc.text(`$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`, 75, y, { align: 'right' });
+      doc.text(`$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`, rightX, y, { align: 'right' });
       y += 5;
 
       doc.setFontSize(7);
@@ -1331,8 +1485,330 @@
       document.getElementById('quickCustEmail').value = '';
     }
 
+    // ========================================================
+    // 6. CONFIGURACIÓN DE HARDWARE (LECTOR E IMPRESORA TÉRMICA)
+    // ========================================================
+    const HARDWARE_CONFIG_KEY = 'vizantino_caja_hardware_config';
+    let hardwareConfig = {
+      scannerGlobal: true,
+      scannerAutoAdd: true,
+      scannerBeep: true,
+      scannerSuffix: 'Enter',
+      scannerMaxDelay: 65,
+      printerMode: 'thermal_print', // 'thermal_print' | 'pdf' | 'both' | 'none'
+      paperWidth: 80, // 80 o 58
+      printerCopies: 1,
+      ticketHeader: 'Sucursal Tlaquepaque Centro',
+      ticketFooter: '¡Gracias por su compra!'
+    };
+
+    function loadHardwareConfig() {
+      try {
+        const saved = localStorage.getItem(HARDWARE_CONFIG_KEY);
+        if (saved) {
+          hardwareConfig = { ...hardwareConfig, ...JSON.parse(saved) };
+        }
+      } catch (e) {}
+      updateHardwareStatusDot();
+    }
+
+    function updateHardwareStatusDot() {
+      const dot = document.getElementById('hardwareStatusDot');
+      if (!dot) return;
+      if (hardwareConfig.scannerGlobal && hardwareConfig.printerMode !== 'none') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      }
+    }
+
+    function openHardwareConfigModal() {
+      loadHardwareConfig();
+      document.getElementById('cfgScannerGlobal').checked = !!hardwareConfig.scannerGlobal;
+      document.getElementById('cfgScannerAutoAdd').checked = !!hardwareConfig.scannerAutoAdd;
+      document.getElementById('cfgScannerBeep').checked = !!hardwareConfig.scannerBeep;
+      document.getElementById('cfgScannerSuffix').value = hardwareConfig.scannerSuffix || 'Enter';
+      document.getElementById('cfgScannerMaxDelay').value = hardwareConfig.scannerMaxDelay || 65;
+
+      document.getElementById('cfgPrinterMode').value = hardwareConfig.printerMode || 'thermal_print';
+      document.getElementById('cfgPaperWidth').value = String(hardwareConfig.paperWidth || 80);
+      document.getElementById('cfgPrinterCopies').value = String(hardwareConfig.printerCopies || 1);
+      document.getElementById('cfgTicketHeader').value = hardwareConfig.ticketHeader || '';
+      document.getElementById('cfgTicketFooter').value = hardwareConfig.ticketFooter || '';
+
+      const testInp = document.getElementById('cfgScannerTestInput');
+      const testRes = document.getElementById('cfgScannerTestResult');
+      if (testInp) testInp.value = '';
+      if (testRes) testRes.textContent = 'Esperando lectura de prueba...';
+
+      document.getElementById('hardwareConfigModal').classList.remove('hidden');
+    }
+
+    function saveHardwareConfig() {
+      hardwareConfig = {
+        scannerGlobal: document.getElementById('cfgScannerGlobal').checked,
+        scannerAutoAdd: document.getElementById('cfgScannerAutoAdd').checked,
+        scannerBeep: document.getElementById('cfgScannerBeep').checked,
+        scannerSuffix: document.getElementById('cfgScannerSuffix').value,
+        scannerMaxDelay: Math.max(20, Math.min(200, Number(document.getElementById('cfgScannerMaxDelay').value) || 65)),
+        printerMode: document.getElementById('cfgPrinterMode').value,
+        paperWidth: Number(document.getElementById('cfgPaperWidth').value) || 80,
+        printerCopies: Number(document.getElementById('cfgPrinterCopies').value) || 1,
+        ticketHeader: document.getElementById('cfgTicketHeader').value.trim(),
+        ticketFooter: document.getElementById('cfgTicketFooter').value.trim() || '¡Gracias por su compra!'
+      };
+      try {
+        localStorage.setItem(HARDWARE_CONFIG_KEY, JSON.stringify(hardwareConfig));
+      } catch (e) {}
+      updateHardwareStatusDot();
+      closeModal('hardwareConfigModal');
+      showCajaToast('Configuración de lector e impresora guardada', 'success');
+    }
+
+    function playScannerBeep(ok = true) {
+      if (!hardwareConfig.scannerBeep) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(ok ? 1320 : 320, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (ok ? 0.11 : 0.25));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (ok ? 0.12 : 0.26));
+      } catch (e) {}
+    }
+
+    function showCajaToast(msg, type = 'success') {
+      const existing = document.getElementById('cajaToastBanner');
+      if (existing) existing.remove();
+      const colors = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/60 text-rose-200'
+        : 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200';
+      const icon = type === 'error' ? 'fa-triangle-exclamation text-rose-400' : 'fa-barcode text-emerald-400';
+      const el = document.createElement('div');
+      el.id = 'cajaToastBanner';
+      el.className = `fixed bottom-5 right-5 z-[60] px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2.5 ${colors}`;
+      el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${msg}</span>`;
+      document.body.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 2800);
+    }
+
+    function findProductByScannedCode(rawCode) {
+      const code = (rawCode || '').trim().toLowerCase();
+      if (!code) return null;
+      return catalogProducts.find(p => {
+        const barcode = (p.barcode || ('750100' + p.id)).toLowerCase();
+        const sku = (p.sku || ('VZ-' + p.id)).toLowerCase();
+        return barcode === code || sku === code || String(p.id) === code;
+      }) || null;
+    }
+
+    function processScannedBarcode(code) {
+      const match = findProductByScannedCode(code);
+      if (match) {
+        playScannerBeep(true);
+        if (hardwareConfig.scannerAutoAdd && typeof addToCart === 'function') {
+          addToCart(match.id);
+          showCajaToast(`Escaneado: ${match.name} (+1)`, 'success');
+          const searchInp = document.getElementById('mainSearchInput');
+          if (searchInp && document.activeElement === searchInp) {
+            searchInp.value = '';
+            handleSearchInput('');
+          }
+        } else {
+          quickFillSearch(code);
+          showCajaToast(`Encontrado: ${match.name}`, 'success');
+        }
+      } else {
+        playScannerBeep(false);
+        quickFillSearch(code);
+        showCajaToast(`Código "${code}" sin coincidencia exacta`, 'error');
+      }
+    }
+
+    function handleScannerTestKeydown(e) {
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        const val = e.target.value.trim();
+        const resEl = document.getElementById('cfgScannerTestResult');
+        if (!val) return;
+        const match = findProductByScannedCode(val);
+        playScannerBeep(!!match);
+        if (resEl) {
+          resEl.innerHTML = match
+            ? `<span class="text-emerald-400 font-semibold">✓ Leído: "${val}" → ${match.name} ($${Number(match.price).toLocaleString('es-MX')})</span>`
+            : `<span class="text-amber-300">✓ Leído: "${val}" (No coincide con ningún producto actual)</span>`;
+        }
+        e.target.value = '';
+      }
+    }
+
+    // Escucha global del lector físico HID (Keyboard Wedge)
+    (function initGlobalBarcodeListener() {
+      let buffer = '';
+      let lastKeyTime = 0;
+
+      document.addEventListener('keydown', function (e) {
+        if (!hardwareConfig.scannerGlobal) return;
+        // No interferir si el modal de configuración está abierto (tiene su propio campo de prueba)
+        const cfgModal = document.getElementById('hardwareConfigModal');
+        if (cfgModal && !cfgModal.classList.contains('hidden')) return;
+        const loginOverlay = document.getElementById('cajaLoginOverlay');
+        if (loginOverlay && !loginOverlay.classList.contains('hidden')) return;
+
+        const now = Date.now();
+        const maxDelay = hardwareConfig.scannerMaxDelay || 65;
+        const isSuffix =
+          (hardwareConfig.scannerSuffix === 'Enter' && e.key === 'Enter') ||
+          (hardwareConfig.scannerSuffix === 'Tab' && e.key === 'Tab') ||
+          (hardwareConfig.scannerSuffix === 'Both' && (e.key === 'Enter' || e.key === 'Tab'));
+
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        const isSearchInput = document.activeElement && document.activeElement.id === 'mainSearchInput';
+        const isOtherInput = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') && !isSearchInput;
+
+        // Si el usuario está escribiendo en otro input (ej. efectivo recibido, cliente), solo capturar ráfagas rápidas
+        if (isSuffix) {
+          if (isSearchInput && document.activeElement.value.trim().length >= 2) {
+            e.preventDefault();
+            const code = document.activeElement.value.trim();
+            buffer = '';
+            processScannedBarcode(code);
+            return;
+          }
+          if (buffer.length >= 3 && (now - lastKeyTime) <= maxDelay * 2) {
+            e.preventDefault();
+            const scanned = buffer;
+            buffer = '';
+            processScannedBarcode(scanned);
+            return;
+          }
+          buffer = '';
+          return;
+        }
+
+        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          if (now - lastKeyTime > maxDelay) {
+            buffer = '';
+          }
+          if (!isOtherInput || (now - lastKeyTime <= maxDelay)) {
+            buffer += e.key;
+          }
+          lastKeyTime = now;
+        }
+      });
+    })();
+
+    function dispatchTicketPrint(folio, customer, total, method, itemsSnapshot) {
+      const mode = hardwareConfig.printerMode || 'thermal_print';
+      if (mode === 'none') return;
+      const items = Array.isArray(itemsSnapshot) && itemsSnapshot.length > 0 ? itemsSnapshot : cart;
+      const copies = Number(hardwareConfig.printerCopies) || 1;
+
+      if (mode === 'thermal_print' || mode === 'both') {
+        printThermalTicketHTML(folio, customer, total, method, items, copies);
+      }
+      if (mode === 'pdf' || mode === 'both') {
+        printSaleTicketPDF(folio, customer, total, method, items);
+      }
+    }
+
+    function printThermalTicketHTML(folio, customer, total, method, items, copies = 1) {
+      const widthMm = Number(hardwareConfig.paperWidth) || 80;
+      const branchText = hardwareConfig.ticketHeader || (posUser ? posUser.branch : 'Independencia');
+      const footerText = hardwareConfig.ticketFooter || '¡Gracias por su compra!';
+
+      let payDetailsHtml = `<div>Método: <b>${method}</b></div>`;
+      if (method === 'EFECTIVO') {
+        const received = parseFloat(document.getElementById('cashReceivedInput')?.value) || total;
+        const change = Math.max(0, received - total);
+        payDetailsHtml += `<div>Recibido: $${received.toFixed(2)} | Cambio: $${change.toFixed(2)}</div>`;
+      } else if (method.includes('Tarjeta')) {
+        const auth = (document.getElementById('cardAuthInput')?.value || '').trim();
+        if (auth) payDetailsHtml += `<div>Aut/Ref: ${auth}</div>`;
+      }
+
+      const rowsHtml = items.map(item => `
+        <tr>
+          <td style="padding:2px 0;">${item.qty}x ${String(item.name || '').substring(0, widthMm === 58 ? 18 : 26)}</td>
+          <td style="text-align:right;padding:2px 0;">$${(item.price * item.qty).toFixed(2)}</td>
+        </tr>`).join('');
+
+      const singleTicketHtml = (copyIdx) => `
+        <div style="page-break-after:${copyIdx < copies - 1 ? 'always' : 'auto'};padding-bottom:6mm;">
+          <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+            <div style="font-size:14px;font-weight:bold;letter-spacing:1px;">VIZANTINO PIEL</div>
+            <div style="font-size:10px;">${branchText}</div>
+            <div style="font-size:9px;">TICKET DE VENTA ${copies > 1 ? `(Copia ${copyIdx + 1}/${copies})` : ''}</div>
+          </div>
+          <div style="font-size:10px;line-height:1.35;margin-bottom:4px;">
+            <div>Folio: <b>${folio}</b></div>
+            <div>Fecha: ${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}</div>
+            <div>Atendió: ${posUser ? posUser.name : 'Ventas Mostrador'}</div>
+            <div>Cliente: ${customer}</div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:10px;border-top:1px dashed #000;border-bottom:1px dashed #000;margin:4px 0;">
+            <thead>
+              <tr>
+                <th style="text-align:left;padding:3px 0;">CANT / ARTÍCULO</th>
+                <th style="text-align:right;padding:3px 0;">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div style="font-size:12px;font-weight:bold;display:flex;justify-content:space-between;margin:5px 0;">
+            <span>TOTAL:</span>
+            <span>$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
+          </div>
+          <div style="font-size:10px;margin-bottom:6px;">${payDetailsHtml}</div>
+          <div style="text-align:center;font-size:9px;border-top:1px dashed #000;padding-top:4px;">
+            <div>${footerText}</div>
+            <div>Garantía en piel genuina · vizantinopiel.com</div>
+          </div>
+        </div>`;
+
+      let allCopiesHtml = '';
+      for (let i = 0; i < copies; i++) allCopiesHtml += singleTicketHtml(i);
+
+      let iframe = document.getElementById('thermalPrintFrame');
+      if (iframe) iframe.remove();
+      iframe = document.createElement('iframe');
+      iframe.id = 'thermalPrintFrame';
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+        @page { size: ${widthMm}mm auto; margin: 2mm; }
+        body { width: ${widthMm - 4}mm; margin: 0; font-family: 'Courier New', monospace; color: #000; background: #fff; }
+      </style></head><body>${allCopiesHtml}</body></html>`);
+      doc.close();
+
+      setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      }, 200);
+    }
+
+    function printTestTicket() {
+      saveHardwareConfig();
+      const sampleItems = [{ name: 'Bolsa Sienna (Prueba)', qty: 1, price: 3000 }];
+      dispatchTicketPrint('PRUEBA-001', 'Cliente de Prueba', 3000, 'EFECTIVO', sampleItems);
+    }
+
     // Inicialización al cargar la página
     window.addEventListener('DOMContentLoaded', () => {
+      loadHardwareConfig();
       checkCajaSession();
       loadCatalog();
     });
