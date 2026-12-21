@@ -914,8 +914,11 @@
         </div>
       </div>
 
-      <button onclick="openCheckoutModal()" class="w-full py-3.5 bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-carbon font-bold text-xs tracking-widest uppercase rounded shadow-lg shadow-gold-500/10 transition">
-        Proceder al Pago
+      <button onclick="openCheckoutModal()" class="w-full py-3.5 bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-carbon font-bold text-xs tracking-widest uppercase rounded shadow-lg shadow-gold-500/10 transition cursor-pointer">
+        Proceder al Pago (3 Pasos)
+      </button>
+      <button type="button" onclick="sendExpressCartWhatsApp()" class="w-full py-2.5 bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-semibold text-xs tracking-wider uppercase rounded transition flex items-center justify-center gap-2 cursor-pointer">
+        <i class="fa-brands fa-whatsapp text-sm"></i> Pedido Rápido por WhatsApp
       </button>
       <button onclick="toggleCartDrawer(false)" class="w-full py-2 bg-transparent text-zinc-400 hover:text-white text-xs tracking-wider uppercase transition">
         Continuar Explorando
@@ -1008,459 +1011,296 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- 10. MODAL PASARELA DE PAGO (CHECKOUT) -->
+  <!-- 10. MODAL PASARELA DE PAGO (NUEVO FLUJO EXPRESS 3 PASOS) -->
   <!-- ========================================== -->
-  <div id="checkoutModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
-    <div class="absolute inset-0 bg-black/80 modal-backdrop" onclick="closeCheckoutModal()"></div>
-    
-    <div class="relative bg-darkSurface border border-cardBorder rounded-lg max-w-3xl w-full p-6 sm:p-8 z-10 max-h-[92vh] overflow-y-auto">
-      <button onclick="closeCheckoutModal()" class="absolute top-5 right-5 text-zinc-400 hover:text-white p-2">
+  <div id="checkoutModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="absolute inset-0 bg-black/85 modal-backdrop" onclick="closeCheckoutModal()"></div>
+
+    <div class="relative bg-darkSurface border border-gold-500/40 rounded-2xl max-w-2xl w-full p-5 sm:p-7 z-10 max-h-[93vh] overflow-y-auto shadow-2xl">
+      <button type="button" onclick="closeCheckoutModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white p-2 cursor-pointer">
         <i class="fa-solid fa-xmark text-xl"></i>
       </button>
 
-      <div class="border-b border-cardBorder pb-4 mb-6">
-        <span class="text-xs tracking-widest text-gold-400 font-bold uppercase">Proceso de Compra Seguro</span>
-        <h3 class="font-serif text-2xl sm:text-3xl text-white font-bold mt-1">Finalizar Pedido</h3>
+      <!-- Cabecera y Barra de 3 Pasos -->
+      <div class="border-b border-cardBorder pb-4 mb-5">
+        <span class="text-[10px] tracking-[0.2em] text-emerald-400 font-bold uppercase">Nuevo Flujo Express · 3 Pasos Simples</span>
+        <h3 class="font-serif text-2xl text-white font-bold mt-0.5">Finalizar Pedido</h3>
+
+        <div class="flex items-center justify-between gap-2 mt-4 text-[11px]">
+          <div id="checkoutStepPill-1" onclick="goToCheckoutStep(1)" class="flex items-center gap-2 text-gold-300 font-bold transition">
+            <span id="checkoutStepNum-1" class="w-6 h-6 rounded-full bg-gold-500 text-carbon font-bold flex items-center justify-center text-xs">1</span>
+            <span>Entrega</span>
+          </div>
+          <div class="flex-1 h-[1px] bg-cardBorder"></div>
+          <div id="checkoutStepPill-2" onclick="goToCheckoutStep(2)" class="flex items-center gap-2 text-zinc-500 transition">
+            <span id="checkoutStepNum-2" class="w-6 h-6 rounded-full bg-cardBg border border-cardBorder text-zinc-500 font-bold flex items-center justify-center text-xs">2</span>
+            <span>Personalización</span>
+          </div>
+          <div class="flex-1 h-[1px] bg-cardBorder"></div>
+          <div id="checkoutStepPill-3" onclick="goToCheckoutStep(3)" class="flex items-center gap-2 text-zinc-500 transition">
+            <span id="checkoutStepNum-3" class="w-6 h-6 rounded-full bg-cardBg border border-cardBorder text-zinc-500 font-bold flex items-center justify-center text-xs">3</span>
+            <span>Pago</span>
+          </div>
+        </div>
       </div>
 
-      <form id="checkoutForm" onsubmit="handleCheckoutSubmit(event)" class="space-y-6">
-        
-        <!-- Paso 1: Datos de Contacto y Envío -->
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <h4 class="text-xs tracking-widest uppercase font-semibold text-zinc-200 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-gold-500 text-carbon font-bold flex items-center justify-center text-[10px]">1</span>
-              Datos del Destinatario y Domicilio
-            </h4>
+      <form id="checkoutForm" onsubmit="handleCheckoutSubmit(event)" class="space-y-5">
+        <!-- PASO 1: ENTREGA RÁPIDA -->
+        <div id="checkoutStepPane-1" class="space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs uppercase tracking-wider font-semibold text-zinc-200">¿Cómo deseas recibir tu pieza?</span>
             <span id="checkoutPrefillAlert" class="hidden text-[11px] text-gold-400 font-medium">
-              <i class="fa-solid fa-check-double"></i> Autocompletado desde tu perfil
+              <i class="fa-solid fa-check-double"></i> Datos guardados
             </span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-            <!-- Contacto Principal -->
-            <div class="sm:col-span-2 lg:col-span-2">
-              <label class="block text-zinc-300 font-medium mb-1">Nombre y Apellidos del Destinatario *</label>
-              <input type="text" id="custName" required placeholder="Nombre de quien recibe el paquete" 
-                     class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-            </div>
-            <div>
-              <label class="block text-zinc-300 font-medium mb-1">Teléfono Móvil / WhatsApp *</label>
-              <input type="tel" id="custPhone" required placeholder="10 dígitos para paquetería" 
-                     class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-            </div>
-
-            <div class="sm:col-span-2 lg:col-span-3">
-              <label class="block text-zinc-300 font-medium mb-1">Correo Electrónico (Para envío de guía y confirmación) *</label>
-              <input type="email" id="custEmail" onblur="trackCartState(this.value, document.getElementById('custName').value, document.getElementById('custPhone').value)" required placeholder="ejemplo@correo.com" 
-                     class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-            </div>
-
-            <!-- Domicilio Detallado -->
-            <div class="sm:col-span-2 lg:col-span-2">
-              <label class="block text-zinc-300 font-medium mb-1">Calle y Avenida *</label>
-              <input type="text" id="custStreet" required placeholder="Ej. Av. Independencia" 
-                     class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-zinc-300 font-medium mb-1">No. Exterior *</label>
-                <input type="text" id="custNumExt" required placeholder="Ej. 248" 
-                       class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-              </div>
-              <div>
-                <label class="block text-zinc-300 font-medium mb-1">No. Int. (Opcional)</label>
-                <input type="text" id="custNumInt" placeholder="Ej. Depto 4B" 
-                       class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-zinc-300 font-medium mb-1">Colonia / Fraccionamiento *</label>
-              <input type="text" id="custColonia" required placeholder="Ej. Centro / Americana" 
-                     class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-            </div>
-            <div>
-              <label class="block text-zinc-300 font-medium mb-1">Código Postal (C.P.) *</label>
-              <input type="text" id="custZip" required maxlength="5" placeholder="Ej. 45500" 
-                     class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500 font-mono">
-            </div>
-            <div>
-              <label class="block text-zinc-300 font-medium mb-1">Municipio / Alcaldía *</label>
-              <input type="text" id="custMunicipio" required placeholder="Ej. Tlaquepaque / Zapopan" 
-                     class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-            </div>
-
-            <div>
-              <label class="block text-zinc-300 font-medium mb-1">Estado / Entidad Federativa *</label>
-              <select id="custState" required class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-                <option value="">Selecciona tu Estado</option>
-                <option value="Jalisco" selected>Jalisco</option>
-                <option value="Aguascalientes">Aguascalientes</option>
-                <option value="Baja California">Baja California</option>
-                <option value="Baja California Sur">Baja California Sur</option>
-                <option value="Campeche">Campeche</option>
-                <option value="Chiapas">Chiapas</option>
-                <option value="Chihuahua">Chihuahua</option>
-                <option value="Ciudad de México">Ciudad de México (CDMX)</option>
-                <option value="Coahuila">Coahuila</option>
-                <option value="Colima">Colima</option>
-                <option value="Durango">Durango</option>
-                <option value="Estado de México">Estado de México</option>
-                <option value="Guanajuato">Guanajuato</option>
-                <option value="Guerrero">Guerrero</option>
-                <option value="Hidalgo">Hidalgo</option>
-                <option value="Michoacán">Michoacán</option>
-                <option value="Morelos">Morelos</option>
-                <option value="Nayarit">Nayarit</option>
-                <option value="Nuevo León">Nuevo León</option>
-                <option value="Oaxaca">Oaxaca</option>
-                <option value="Puebla">Puebla</option>
-                <option value="Querétaro">Querétaro</option>
-                <option value="Quintana Roo">Quintana Roo</option>
-                <option value="San Luis Potosí">San Luis Potosí</option>
-                <option value="Sinaloa">Sinaloa</option>
-                <option value="Sonora">Sonora</option>
-                <option value="Tabasco">Tabasco</option>
-                <option value="Tamaulipas">Tamaulipas</option>
-                <option value="Tlaxcala">Tlaxcala</option>
-                <option value="Veracruz">Veracruz</option>
-                <option value="Yucatán">Yucatán</option>
-                <option value="Zacatecas">Zacatecas</option>
-              </select>
-            </div>
-
-            <div class="sm:col-span-2 lg:col-span-2">
-              <label class="block text-zinc-300 font-medium mb-1">Referencias de Entrega / Entre Calles</label>
-              <input type="text" id="custReferences" placeholder="Ej. Entre Morelos y Juárez, portón negro, timbre blanco" 
-                     class="w-full bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-            </div>
-
-            <!-- Campo oculto retrocompatible custCity y custAddress -->
-            <input type="hidden" id="custCity">
-            <input type="hidden" id="custAddress">
-
-            <!-- Cotización en Vivo Skydropx Multipaquetería -->
-            <div id="liveShippingRatesContainer" class="sm:col-span-2 lg:col-span-3 pt-2">
-              <div class="flex items-center justify-between mb-2">
-                <label class="block text-zinc-300 font-semibold text-xs flex items-center gap-1.5">
-                  <i class="fa-solid fa-truck-fast text-gold-400"></i>
-                  Opciones de Paquetería en Vivo (FedEx, DHL, Estafeta)
-                </label>
-                <span class="text-[10px] text-zinc-500">Despacho desde Tlaquepaque, Jal.</span>
-              </div>
-              <div id="liveShippingRatesList" class="space-y-2">
-                <div class="p-2.5 bg-cardBg border border-cardBorder rounded text-[11px] text-zinc-400 flex items-center justify-between">
-                  <span>Escribe tu Código Postal para cotizar en tiempo real.</span>
-                  <span class="text-gold-400 font-bold">$250 MXN Estándar</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Paso 2: Personalización Artesanal Gratis -->
-        <div class="pt-4 border-t border-cardBorder">
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-xs tracking-widest uppercase font-semibold text-zinc-200 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-gold-500 text-carbon font-bold flex items-center justify-center text-[10px]">2</span>
-              Personalización Artesanal Gratis
-            </h4>
-            <span class="text-[10px] uppercase font-bold tracking-wider text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded">
-              Cortesía
-            </span>
-          </div>
-          <p class="text-[11px] text-zinc-400 mb-3">
-            Graba tu nombre, iniciales o logotipo sin costo adicional en tus piezas de piel.
-          </p>
-
-          <div class="bg-cardBg p-4 rounded-lg border border-cardBorder space-y-3 text-xs">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-zinc-400 mb-1">Texto a Grabar (Iniciales, Nombre o Frase)</label>
-                <input type="text" id="customText" placeholder="Ej. H.M. / Hugo Morales" oninput="updateCustomPreview()"
-                       class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-              </div>
-
-              <div>
-                <label class="block text-zinc-400 mb-1">Estilo de Tipografía</label>
-                <select id="customFont" onchange="updateCustomPreview()" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500 font-sans">
-                  <option value="serif">Cormorant Garamond (Elegante Clásica Serif)</option>
-                  <option value="sans">Montserrat (Moderna Minimalista Sans)</option>
-                  <option value="cursive">Cursiva Artesanal (Caligráfica Exclusiva)</option>
-                  <option value="mono">Monospace Grabado Técnico (Tipo Máquina)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-zinc-400 mb-1">Ubicación del Grabado en la Pieza</label>
-                <select id="customPlacement" onchange="updateCustomPreview()" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-                  <option value="Frente Inferior Derecho">Frente - Esquina Inferior Derecha</option>
-                  <option value="Frente Centrado Discreto">Frente - Centrado Discreto</option>
-                  <option value="Interior Discreto">Interior - Discreto (Bolsillo interno)</option>
-                  <option value="Llavero o Tarjetero Colgante">Colgante / Llavero de la pieza</option>
-                  <option value="Sin Personalización">No deseo grabado en esta ocasión</option>
-                </select>
-              </div>
-
-              <div>
-                <label class="block text-zinc-400 mb-1">¿Deseas grabar un Logotipo?</label>
-                <input type="text" id="customLogoNote" placeholder="Ej. Sí, compartiré archivo por WhatsApp" 
-                       class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
-              </div>
-            </div>
-
-            <!-- Vista previa en vivo del grabado sobre piel -->
-            <div class="p-3 bg-neutral-950 rounded border border-gold-500/30 flex items-center justify-between">
-              <div>
-                <span class="text-[10px] text-zinc-500 uppercase tracking-widest block">Simulación en Piel:</span>
-                <div id="customPreviewOutput" class="text-base text-gold-300 font-serif italic tracking-wider transition-all duration-300">
-                  "Tu grabado aquí"
-                </div>
-              </div>
-              <div class="text-[10px] text-zinc-500 text-right">
-                <span id="customPreviewPlacement" class="block text-zinc-400">Frente - Esquina Inferior Derecha</span>
-                <span class="text-gold-400 font-medium">Grabado a fuego en Tlaquepaque</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Paso Adicional A: Cupón de Descuento Promocional -->
-        <div class="pt-4 border-t border-cardBorder">
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-xs tracking-widest uppercase font-semibold text-zinc-200 flex items-center gap-2">
-              <i class="fa-solid fa-tag text-gold-400"></i>
-              ¿Tienes un Cupón de Descuento?
-            </h4>
-            <span class="text-[10px] text-zinc-400">Ej. VIZANTINO10</span>
-          </div>
-          <div class="flex gap-2">
-            <input type="text" id="checkoutCouponCode" placeholder="Ingresa tu código" uppercase
-                   class="bg-cardBg border border-cardBorder rounded px-3 py-2 text-zinc-200 uppercase tracking-wider text-xs focus:outline-none focus:border-gold-500 flex-1">
-            <button type="button" onclick="applyCheckoutCoupon()" class="px-4 py-2 bg-darkSurface hover:bg-gold-500 hover:text-black border border-gold-500/40 text-gold-400 font-bold text-xs rounded transition uppercase tracking-wider">
-              Aplicar
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btnDeliveryShipping" onclick="setExpressDeliveryMode('shipping')"
+                    class="py-2.5 px-3 rounded-lg border-2 border-gold-400 bg-gold-500/15 text-gold-300 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+              <i class="fa-solid fa-truck-fast"></i> Envío a Domicilio
+            </button>
+            <button type="button" id="btnDeliveryPickup" onclick="setExpressDeliveryMode('pickup')"
+                    class="py-2.5 px-3 rounded-lg border border-cardBorder bg-cardBg text-zinc-400 hover:text-white font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+              <i class="fa-solid fa-store"></i> Recoger en Tienda
             </button>
           </div>
-          <div id="checkoutCouponAlert" class="hidden text-xs mt-1.5 font-medium"></div>
+
+          <div id="expressPickupInfo" class="hidden p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/40 text-xs text-emerald-200 space-y-1">
+            <div class="font-bold flex items-center gap-2"><i class="fa-solid fa-location-dot text-emerald-400"></i> Sucursal Centro — Tlaquepaque, Jalisco</div>
+            <p class="text-[11px] text-zinc-300">Envío /bin/zsh MXN. Te avisaremos por WhatsApp en cuanto tu pieza esté lista para entrega.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="sm:col-span-2">
+              <label class="block text-zinc-300 font-medium mb-1">Nombre completo *</label>
+              <input type="text" id="custName" required placeholder="Nombre de quien recibe"
+                     class="w-full bg-cardBg border border-cardBorder rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none focus:border-gold-500">
+            </div>
+            <div>
+              <label class="block text-zinc-300 font-medium mb-1">WhatsApp / Teléfono *</label>
+              <input type="tel" id="custPhone" required placeholder="10 dígitos"
+                     class="w-full bg-cardBg border border-cardBorder rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none focus:border-gold-500">
+            </div>
+            <div>
+              <label class="block text-zinc-300 font-medium mb-1">Correo electrónico *</label>
+              <input type="email" id="custEmail" onblur="trackCartState(this.value, document.getElementById('custName').value, document.getElementById('custPhone').value)" required placeholder="Para tu guía y recibo"
+                     class="w-full bg-cardBg border border-cardBorder rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none focus:border-gold-500">
+            </div>
+          </div>
+
+          <div id="expressShippingFields" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+            <div>
+              <label class="block text-zinc-300 font-medium mb-1">Código Postal *</label>
+              <input type="text" id="custZip" maxlength="5" oninput="onExpressZipInput(this.value)" placeholder="Ej. 45500"
+                     class="w-full bg-cardBg border border-cardBorder rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none focus:border-gold-500 font-mono">
+              <span id="expressZipHint" class="hidden text-[10px] text-emerald-400 block mt-1"></span>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-zinc-300 font-medium mb-1">Dirección (Calle, número y colonia) *</label>
+              <input type="text" id="custSimpleAddress" oninput="syncSimpleAddressToLegacy()" placeholder="Ej. Av. Independencia 248, Centro"
+                     class="w-full bg-cardBg border border-cardBorder rounded-lg px-3 py-2.5 text-zinc-100 focus:outline-none focus:border-gold-500">
+            </div>
+            <div class="sm:col-span-3">
+              <button type="button" onclick="toggleExpressOptionalBox('expressExtraAddrFields')" class="text-[11px] text-gold-400 hover:underline cursor-pointer">
+                + Agregar interior, referencias o ajustar ciudad/estado
+              </button>
+              <div id="expressExtraAddrFields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-2.5 p-3 bg-cardBg/60 rounded-lg border border-cardBorder">
+                <input type="text" id="custMunicipio" placeholder="Municipio / Alcaldía" class="bg-darkSurface border border-cardBorder rounded px-2.5 py-2 text-zinc-200">
+                <select id="custState" class="bg-darkSurface border border-cardBorder rounded px-2.5 py-2 text-zinc-200">
+                  <option value="Jalisco" selected>Jalisco</option>
+                  <option value="Ciudad de México">Ciudad de México</option>
+                  <option value="Estado de México">Estado de México</option>
+                  <option value="Nuevo León">Nuevo León</option>
+                  <option value="Guanajuato">Guanajuato</option>
+                  <option value="Querétaro">Querétaro</option>
+                  <option value="Puebla">Puebla</option>
+                  <option value="Aguascalientes">Aguascalientes</option>
+                  <option value="Otro">Otro Estado</option>
+                </select>
+                <input type="text" id="custReferences" placeholder="Interior / Referencias" class="bg-darkSurface border border-cardBorder rounded px-2.5 py-2 text-zinc-200">
+              </div>
+            </div>
+          </div>
+
+          <!-- Campos retrocompatibles ocultos -->
+          <input type="hidden" id="custStreet">
+          <input type="hidden" id="custNumExt">
+          <input type="hidden" id="custNumInt">
+          <input type="hidden" id="custColonia">
+          <input type="hidden" id="custCity">
+          <input type="hidden" id="custAddress">
+
+          <div class="pt-2 flex justify-end">
+            <button type="button" onclick="goToCheckoutStep(2)"
+                    class="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-carbon font-bold text-xs tracking-widest uppercase rounded-lg shadow-lg transition cursor-pointer">
+              Continuar al Paso 2 <i class="fa-solid fa-arrow-right ml-1.5"></i>
+            </button>
+          </div>
         </div>
 
-        <!-- Paso Adicional B: Solicitud de Factura Fiscal (CFDI México) -->
-        <div class="pt-4 border-t border-cardBorder">
-          <div class="flex items-center justify-between mb-2">
-            <label class="flex items-center gap-2 cursor-pointer text-xs text-zinc-200 font-semibold select-none">
-              <input type="checkbox" id="reqBillingCheckbox" onchange="toggleBillingFields(this.checked)" class="w-4 h-4 accent-gold-500 rounded">
-              <span>¿Requieres Factura Fiscal para tu compra?</span>
+        <!-- PASO 2: PERSONALIZACIÓN OPCIONAL -->
+        <div id="checkoutStepPane-2" class="hidden space-y-4">
+          <!-- Resumen automático si viene del Editor Visual -->
+          <div id="expressAutoCustomSummary" class="hidden p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/40 text-xs flex items-center justify-between gap-3">
+            <div>
+              <span class="text-emerald-400 font-bold block"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Personalización guardada ✓</span>
+              <span id="expressAutoCustomText" class="text-zinc-200 text-[11px]"></span>
+            </div>
+            <button type="button" onclick="closeCheckoutModal(); if(typeof openSimulatorModal==='function') openSimulatorModal();" class="text-[11px] text-gold-400 underline whitespace-nowrap cursor-pointer">Editar</button>
+          </div>
+
+          <!-- Switch sencillo para grabado -->
+          <div class="bg-cardBg p-4 rounded-xl border border-cardBorder space-y-3">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <div>
+                <span class="text-xs font-bold text-white block">¿Deseas grabado artesanal gratis?</span>
+                <span class="text-[11px] text-zinc-400">Iniciales, nombre o logotipo sin costo extra.</span>
+              </div>
+              <input type="checkbox" id="expressWantCustomToggle" onchange="toggleExpressCustomFields(this.checked)" class="w-5 h-5 accent-amber-500 cursor-pointer">
             </label>
-            <span class="text-[10px] text-emerald-400 font-semibold">Sin cargo extra (SAT)</span>
-          </div>
 
-          <div id="billingFieldsContainer" class="hidden space-y-3 bg-neutral-900/90 p-4 rounded-lg border border-cardBorder text-xs mt-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-zinc-400 mb-1">RFC con Homoclave *</label>
-                <input type="text" id="billRfc" placeholder="XAXX010101000" maxlength="13" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 uppercase font-mono focus:border-gold-500 focus:outline-none">
-              </div>
-              <div>
-                <label class="block text-zinc-400 mb-1">Nombre o Razón Social *</label>
-                <input type="text" id="billLegalName" placeholder="Tal como aparece en CSF" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:border-gold-500 focus:outline-none">
-              </div>
-              <div>
-                <label class="block text-zinc-400 mb-1">Código Postal Fiscal *</label>
-                <input type="text" id="billZip" placeholder="C.P. Fiscal" maxlength="5" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 font-mono focus:border-gold-500 focus:outline-none">
-              </div>
-              <div>
-                <label class="block text-zinc-400 mb-1">Régimen Fiscal *</label>
-                <select id="billRegime" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:border-gold-500 focus:outline-none">
-                  <option value="601">601 - General de Ley Personas Morales</option>
-                  <option value="605">605 - Sueldos y Salarios e Ingresos Asimilados</option>
-                  <option value="606">606 - Arrendamiento</option>
-                  <option value="612">612 - Personas Físicas con Actividades Empresariales</option>
-                  <option value="621">621 - Incorporación Fiscal</option>
-                  <option value="626" selected>626 - Régimen Simplificado de Confianza (RESICO)</option>
-                  <option value="616">616 - Sin obligaciones fiscales</option>
-                </select>
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-zinc-400 mb-1">Uso de CFDI *</label>
-                <select id="billUseCfdi" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:border-gold-500 focus:outline-none">
-                  <option value="G01">G01 - Adquisición de mercancías</option>
-                  <option value="G03" selected>G03 - Gastos en general</option>
-                  <option value="S01">S01 - Sin efectos fiscales</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Paso 3: Método de Pago Multicanal -->
-        <div class="pt-4 border-t border-cardBorder">
-          <h4 class="text-xs tracking-widest uppercase font-semibold text-zinc-200 mb-3 flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-gold-500 text-carbon font-bold flex items-center justify-center text-[10px]">3</span>
-            Selecciona Método de Pago
-          </h4>
-
-          <div class="p-3 bg-sky-950/40 border border-sky-500/40 rounded-lg mb-4 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <img src="https://http2.mlstatic.com/frontend-assets/ui-navigation/5.19.5/mercadopago/favicon.svg" alt="Mercado Pago" class="w-7 h-7">
-              <div>
-                <span class="text-xs font-bold text-white block">Pasarela Exclusiva: Mercado Pago México</span>
-                <span class="text-[10px] text-sky-300">Todas las compras son procesadas de forma 100% segura por Mercado Pago</span>
-              </div>
-            </div>
-            <span class="px-2.5 py-1 bg-emerald-950 text-emerald-300 border border-emerald-500/40 rounded text-[10px] font-bold">Activo</span>
-          </div>
-
-          <div class="bg-cardBg p-4 rounded-lg border border-cardBorder text-xs">
-            <!-- 1. Mercado Pago (Principal Oficial) -->
-            <div id="payContent-mp" class="space-y-4 py-2">
-              <!-- Calculadora y Selector de Parcelas / Cuotas Mercado Pago -->
-              <div class="p-3.5 bg-neutral-900/90 border border-sky-500/40 rounded-lg space-y-3">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2">
-                    <img src="https://http2.mlstatic.com/frontend-assets/ui-navigation/5.19.5/mercadopago/favicon.svg" alt="MP" class="w-5 h-5">
-                    <span class="font-bold text-sky-400 uppercase tracking-wider text-xs">Elige tus Parcelas / Cuotas</span>
-                  </div>
-                  <span class="px-2 py-0.5 bg-emerald-950 text-emerald-300 border border-emerald-500/40 rounded text-[10px] font-bold">3 MSI Sin Intereses</span>
+            <div id="expressCustomFieldsBox" class="hidden pt-3 border-t border-white/10 space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-zinc-400 mb-1">Texto o Iniciales</label>
+                  <input type="text" id="customText" placeholder="Ej. H.M. / Hugo Morales" oninput="updateCustomPreview()"
+                         class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500">
                 </div>
-
-                <div class="space-y-1.5 text-xs">
-                  <label class="block text-zinc-300 text-[11px] font-semibold">Plan de pago seleccionado con Mercado Pago:</label>
-                  <select id="mpInstallmentSelect" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-100 font-medium text-xs focus:outline-none focus:border-sky-400">
-                    <option value="1">1 pago de contado (Sin recargo)</option>
-                    <option value="3" selected>3 Meses Sin Intereses (3 MSI de <span id="ckOpt3">$0.00</span>)</option>
-                    <option value="6">6 cuotas fijas mensuales</option>
-                    <option value="9">9 cuotas fijas mensuales</option>
-                    <option value="12">12 cuotas fijas mensuales</option>
+                <div>
+                  <label class="block text-zinc-400 mb-1">Tipografía</label>
+                  <select id="customFont" onchange="updateCustomPreview()" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200">
+                    <option value="serif">Cormorant (Clásica Serif)</option>
+                    <option value="sans">Montserrat (Moderna Sans)</option>
+                    <option value="cursive">Cursiva Artesanal</option>
+                    <option value="mono">Monospace Técnico</option>
                   </select>
                 </div>
-
-                <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
-                  <div class="p-2 bg-darkSurface rounded border border-cardBorder text-center">
-                    <span class="text-zinc-400 block text-[10px]">3 Meses Sin Intereses:</span>
-                    <strong id="checkoutMsiAmount" class="text-emerald-400 font-mono text-sm">$0.00</strong>
-                  </div>
-                  <div class="p-2 bg-darkSurface rounded border border-cardBorder text-center">
-                    <span class="text-zinc-400 block text-[10px]">Hasta 12 cuotas desde:</span>
-                    <strong id="checkout12xAmount" class="text-sky-300 font-mono text-sm">$0.00</strong>
-                  </div>
-                </div>
-              </div>
-              <div class="flex items-center justify-between pb-2 border-b border-cardBorder">
-                <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <span class="font-bold text-sky-400 tracking-wider uppercase text-[11px]">Pasarela Oficial Mercado Pago México</span>
-                </div>
-                <div class="flex gap-2 text-base text-zinc-300">
-                  <i class="fa-brands fa-cc-visa"></i>
-                  <i class="fa-brands fa-cc-mastercard"></i>
-                  <i class="fa-brands fa-cc-amex"></i>
-                  <span class="text-[10px] bg-sky-950 px-1.5 py-0.5 rounded text-sky-300 font-bold">3 MSI</span>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
-                <div class="p-3 bg-darkSurface rounded border border-cardBorder">
-                  <i class="fa-solid fa-credit-card text-gold-400 text-lg mb-1"></i>
-                  <div class="font-semibold text-white">Tarjetas Crédito/Débito</div>
-                  <div class="text-[10px] text-zinc-400">Hasta 3 MSI en compras calificadas</div>
-                </div>
-                <div class="p-3 bg-darkSurface rounded border border-cardBorder">
-                  <i class="fa-solid fa-wallet text-sky-400 text-lg mb-1"></i>
-                  <div class="font-semibold text-white">Saldo Mercado Pago</div>
-                  <div class="text-[10px] text-zinc-400">Acreditación inmediata</div>
-                </div>
-                <div class="p-3 bg-darkSurface rounded border border-cardBorder">
-                  <i class="fa-solid fa-store text-emerald-400 text-lg mb-1"></i>
-                  <div class="font-semibold text-white">Efectivo en OXXO / SPEI</div>
-                  <div class="text-[10px] text-zinc-400">Convenio directo Mercado Pago</div>
-                </div>
-              </div>
-
-              <div class="p-3 bg-sky-950/40 border border-sky-500/30 rounded text-center text-xs text-sky-200">
-                <i class="fa-solid fa-shield-halved text-sky-400 mr-1.5"></i>
-                Tu pago está protegido de extremo a extremo por el Programa de Protección al Comprador de <strong>Mercado Pago</strong>.
-              </div>
-            </div>
-
-            <!-- Tarjeta Directa -->
-            <div id="payContent-card" class="space-y-3 hidden" style="display:none !important;">
-              <div class="flex items-center justify-between text-zinc-400 pb-2 border-b border-cardBorder">
-                <span>Pasarela Segura TLS</span>
-                <div class="flex gap-2 text-base text-zinc-300">
-                  <i class="fa-brands fa-cc-visa"></i>
-                  <i class="fa-brands fa-cc-mastercard"></i>
-                  <i class="fa-brands fa-cc-amex"></i>
-                </div>
-              </div>
-              <div>
-                <label class="block text-zinc-400 mb-1">Número de Tarjeta</label>
-                <div class="relative">
-                  <input type="text" id="cardNum" placeholder="4000 1234 5678 9010" maxlength="19" 
-                         class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500 font-mono">
-                  <i class="fa-solid fa-lock absolute right-3 top-2.5 text-zinc-500"></i>
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-zinc-400 mb-1">Vencimiento (MM/AA)</label>
-                  <input type="text" id="cardExp" placeholder="12/28" maxlength="5" 
-                         class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500 font-mono">
+                  <label class="block text-zinc-400 mb-1">Ubicación</label>
+                  <select id="customPlacement" onchange="updateCustomPreview()" class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200">
+                    <option value="Sin Personalización">Sin Personalización</option>
+                    <option value="Frente Inferior Derecho">Frente - Esquina Inferior Derecha</option>
+                    <option value="Frente Centrado Discreto">Frente - Centrado Discreto</option>
+                    <option value="Interior Discreto">Interior - Discreto</option>
+                    <option value="Llavero o Tarjetero Colgante">Colgante / Llavero</option>
+                  </select>
                 </div>
                 <div>
-                  <label class="block text-zinc-400 mb-1">CVC / CVV</label>
-                  <input type="password" id="cardCvc" placeholder="•••" maxlength="4" 
-                         class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 focus:outline-none focus:border-gold-500 font-mono">
+                  <label class="block text-zinc-400 mb-1">Nota de Logotipo (opcional)</label>
+                  <input type="text" id="customLogoNote" placeholder="Ej. Enviaré logo por WhatsApp"
+                         class="w-full bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200">
                 </div>
               </div>
             </div>
+          </div>
 
-            <!-- Mercado Pago -->
-            <div id="payContent-mp-old" class="hidden"></div>
+          <!-- Cupón y Factura colapsados -->
+          <div class="flex flex-wrap items-center gap-4 text-xs pt-1">
+            <button type="button" onclick="toggleExpressOptionalBox('expressCouponBox')" class="text-gold-400 hover:underline flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-tag"></i> ¿Tienes un cupón de descuento?
+            </button>
+            <button type="button" onclick="toggleExpressOptionalBox('expressBillingToggleBox')" class="text-zinc-400 hover:text-white flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-invoice"></i> ¿Requieres factura fiscal?
+            </button>
+          </div>
 
-            <!-- PayPal -->
-            <div id="payContent-paypal" class="hidden space-y-3 text-center py-3" style="display:none !important;">
-              <i class="fa-brands fa-paypal text-3xl text-sky-500"></i>
-              <h5 class="font-serif text-lg text-white font-bold">PayPal Express Checkout</h5>
-              <p class="text-zinc-400 text-xs max-w-md mx-auto">
-                Protección al Comprador en todas tus adquisiciones de marroquinería fina.
-              </p>
+          <div id="expressCouponBox" class="hidden p-3 bg-cardBg rounded-lg border border-cardBorder space-y-2">
+            <div class="flex gap-2">
+              <input type="text" id="checkoutCouponCode" placeholder="Código (Ej. VIZANTINO10)" class="bg-darkSurface border border-cardBorder rounded px-3 py-2 text-zinc-200 uppercase text-xs flex-1">
+              <button type="button" onclick="applyCheckoutCoupon()" class="px-4 py-2 bg-gold-500/20 hover:bg-gold-500 hover:text-black border border-gold-500/40 text-gold-300 font-bold text-xs rounded transition cursor-pointer">Aplicar</button>
             </div>
+            <div id="checkoutCouponAlert" class="hidden text-xs"></div>
+          </div>
 
-            <!-- SPEI / OXXO -->
-            <div id="payContent-spei" class="hidden space-y-3" style="display:none !important;">
-              <div class="flex items-center gap-2 text-emerald-400 font-semibold mb-1">
-                <i class="fa-solid fa-receipt"></i> Pago por Transferencia SPEI o Tiendas OXXO
-              </div>
-              <p class="text-zinc-400 text-xs">
-                Se generará una referencia única para transferir por tu aplicación de banco o pagar en tiendas OXXO.
-              </p>
-              <div class="p-3 bg-darkSurface rounded border border-cardBorder font-mono text-zinc-300">
-                <div class="flex justify-between">
-                  <span>Banco Receptor:</span>
-                  <span class="text-gold-400 font-bold">STP / BBVA Bancomer</span>
-                </div>
-                <div class="flex justify-between">
-                  <span>Beneficiario:</span>
-                  <span class="text-white">Vizantino Piel S.A.</span>
-                </div>
-              </div>
+          <div id="expressBillingToggleBox" class="hidden p-3 bg-cardBg rounded-lg border border-cardBorder space-y-3 text-xs">
+            <label class="flex items-center gap-2 cursor-pointer text-zinc-200 font-semibold">
+              <input type="checkbox" id="reqBillingCheckbox" onchange="toggleBillingFields(this.checked)" class="w-4 h-4 accent-gold-500 rounded">
+              <span>Solicitar Factura CFDI</span>
+            </label>
+            <div id="billingFieldsContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input type="text" id="billRfc" placeholder="RFC con Homoclave" maxlength="13" class="bg-darkSurface border border-cardBorder rounded px-2.5 py-2 text-zinc-200 uppercase font-mono">
+              <input type="text" id="billLegalName" placeholder="Razón Social" class="bg-darkSurface border border-cardBorder rounded px-2.5 py-2 text-zinc-200">
+              <input type="text" id="billZip" placeholder="C.P. Fiscal" maxlength="5" class="bg-darkSurface border border-cardBorder rounded px-2.5 py-2 text-zinc-200 font-mono">
+              <select id="billRegime" class="bg-darkSurface border border-cardBorder rounded px-2.5 py-2 text-zinc-200">
+                <option value="626" selected>626 - RESICO</option>
+                <option value="612">612 - Act. Empresariales</option>
+                <option value="601">601 - General de Ley</option>
+                <option value="605">605 - Sueldos y Salarios</option>
+              </select>
+              <select id="billUseCfdi" class="sm:col-span-2 bg-darkSurface border border-cardBorder rounded px-2.5 py-2 text-zinc-200">
+                <option value="G03" selected>G03 - Gastos en general</option>
+                <option value="G01">G01 - Adquisición de mercancías</option>
+                <option value="S01">S01 - Sin efectos fiscales</option>
+              </select>
             </div>
+          </div>
+
+          <div class="pt-2 flex items-center justify-between gap-3">
+            <button type="button" onclick="goToCheckoutStep(1)" class="px-4 py-3 text-xs text-zinc-400 hover:text-white cursor-pointer">
+              <i class="fa-solid fa-arrow-left mr-1"></i> Atrás
+            </button>
+            <button type="button" onclick="goToCheckoutStep(3)"
+                    class="flex-1 sm:flex-none px-8 py-3 bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-carbon font-bold text-xs tracking-widest uppercase rounded-lg shadow-lg transition cursor-pointer">
+              Ir al Pago <i class="fa-solid fa-arrow-right ml-1.5"></i>
+            </button>
           </div>
         </div>
 
-        <!-- Total y Enviar -->
-        <div class="pt-4 border-t border-cardBorder flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div class="text-center sm:text-left">
-            <span class="text-xs text-zinc-400 block">Total a Liquidar:</span>
-            <span id="checkoutTotalAmount" class="font-serif text-2xl text-gold-400 font-bold">$0.00 MXN</span>
+        <!-- PASO 3: PAGO EN 1 CLIC -->
+        <div id="checkoutStepPane-3" class="hidden space-y-4">
+          <div class="bg-cardBg p-4 rounded-xl border border-cardBorder space-y-2 text-xs">
+            <div class="flex justify-between text-zinc-400">
+              <span>Artículos:</span>
+              <span id="expressSummaryItemsCount" class="text-white font-semibold">0 artículos</span>
+            </div>
+            <div class="flex justify-between text-zinc-400">
+              <span>Entrega:</span>
+              <span id="expressSummaryDest" class="text-zinc-200 text-right max-w-[65%] truncate"></span>
+            </div>
+            <div class="flex justify-between text-zinc-400">
+              <span>Personalización:</span>
+              <span id="expressSummaryCustom" class="text-gold-300">Sin grabado</span>
+            </div>
+            <div class="flex justify-between text-zinc-400 pt-2 border-t border-white/10">
+              <span>Subtotal:</span>
+              <span id="expressSummarySubtotal" class="font-mono text-zinc-200">/bin/zsh.00 MXN</span>
+            </div>
+            <div class="flex justify-between text-zinc-400">
+              <span>Envío:</span>
+              <span id="expressSummaryShipping" class="font-mono text-emerald-400">GRATIS</span>
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t border-white/10">
+              <span class="font-serif text-base text-white font-bold">Total a Pagar:</span>
+              <div class="text-right">
+                <span id="checkoutTotalAmount" class="font-serif text-2xl text-gold-400 font-bold block">/bin/zsh.00 MXN</span>
+                <span id="expressSummaryMsi" class="text-[10px] text-sky-300"></span>
+              </div>
+            </div>
           </div>
 
-          <button type="submit" id="submitOrderBtn" class="w-full sm:w-auto px-10 py-3.5 bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-carbon font-bold text-xs tracking-widest uppercase rounded shadow-lg shadow-gold-500/20 transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-check"></i> Confirmar y Generar Orden
-          </button>
+          <div class="p-3 bg-sky-950/35 border border-sky-500/40 rounded-xl flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2.5">
+              <img src="https://http2.mlstatic.com/frontend-assets/ui-navigation/5.19.5/mercadopago/favicon.svg" alt="MP" class="w-6 h-6">
+              <div>
+                <span class="font-bold text-white block">Mercado Pago México (3 MSI, Débito, OXXO, SPEI)</span>
+                <span class="text-[10px] text-sky-300">Pago protegido de extremo a extremo</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <button type="submit" id="submitOrderBtn"
+                    class="w-full py-4 bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-carbon font-bold text-xs tracking-widest uppercase rounded-xl shadow-lg shadow-gold-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-lock"></i> Pagar con Mercado Pago
+            </button>
+            <button type="button" onclick="sendExpressCartWhatsApp()"
+                    class="w-full py-3 bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-bold text-xs tracking-wider uppercase rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-brands fa-whatsapp text-base"></i> Pedido Rápido por WhatsApp
+            </button>
+            <button type="button" onclick="goToCheckoutStep(2)" class="w-full py-2 text-xs text-zinc-400 hover:text-white cursor-pointer">
+              <i class="fa-solid fa-arrow-left mr-1"></i> Regresar a Personalización
+            </button>
+          </div>
         </div>
       </form>
     </div>
@@ -6845,6 +6685,7 @@
   </div>
 
   <script src="customizer-studio.js"></script>
+  <script src="checkout-express.js"></script>
   <script src="welcome-preloader.js"></script>
 </body>
 </html>
