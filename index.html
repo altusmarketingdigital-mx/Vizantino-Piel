@@ -586,10 +586,10 @@
 
         <!-- CTA Buttons -->
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
-          <a href="catalogo.html" 
+          <a href="#catalogo-interactivo" 
              class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-gold-500 via-amber-400 to-gold-500 hover:from-gold-400 hover:to-gold-300 text-carbon font-bold text-xs sm:text-sm tracking-[0.2em] uppercase rounded-md transition-all duration-300 shadow-xl shadow-gold-500/20 transform hover:-translate-y-0.5 flex items-center justify-center gap-3">
-            <span>EXPLORAR COLECCIÓN</span>
-            <i class="fa-solid fa-arrow-right text-xs"></i>
+            <span>EXPLORAR CATÁLOGO</span>
+            <i class="fa-solid fa-arrow-down text-xs"></i>
           </a>
           
           <button type="button" onclick="openSimulatorModal()" class="cursor-pointer " 
@@ -704,6 +704,112 @@
              style="scrollbar-width: none; -ms-overflow-style: none;">
           <!-- Renderizado dinámicamente por renderFeaturedProducts() -->
         </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- CATÁLOGO INTERACTIVO COMPLETO EN INICIO -->
+    <!-- ========================================== -->
+    <section id="catalogo-interactivo" class="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-b border-cardBorder scroll-mt-20">
+      <div class="text-center max-w-2xl mx-auto mb-8">
+        <span class="text-xs font-semibold tracking-[0.3em] uppercase text-gold-400 flex items-center justify-center gap-2">
+          <i class="fa-solid fa-bag-shopping"></i> Colección Interactiva
+        </span>
+        <h2 class="font-serif text-3xl sm:text-4xl text-white font-bold mt-2">
+          Catálogo Oficial <span class="gold-gradient-text italic">Vizantino Piel</span>
+        </h2>
+        <p class="text-zinc-400 text-xs sm:text-sm mt-2">
+          Filtra por categoría, explora los tonos disponibles, revisa detalles en vista rápida o personaliza tu pieza al instante.
+        </p>
+        <div class="w-16 h-0.5 bg-gold-500 mx-auto mt-4"></div>
+      </div>
+
+      <!-- Buscador rápido dentro del catálogo -->
+      <div class="max-w-xl mx-auto mb-6 relative">
+        <input type="text" oninput="handleSearch(this.value)" placeholder="Buscar por modelo, categoría o piel (ej. Sienna, Madisson, Carteras)..."
+               class="w-full bg-cardBg border border-gold-500/40 focus:border-gold-400 rounded-full pl-11 pr-4 py-3 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none shadow-lg">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-3.5 text-gold-400 text-sm"></i>
+      </div>
+
+      <!-- Filtros por Categoría -->
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-4" id="categoryFilterContainer">
+        <button onclick="filterCategory('todos')" class="filter-btn active px-4 py-2 rounded-full text-xs tracking-wider uppercase font-medium border border-gold-500 bg-gold-500 text-carbon transition cursor-pointer">
+          Todos (<span id="count-todos">0</span>)
+        </button>
+        <button onclick="filterCategory('Bolsos')" class="filter-btn px-4 py-2 rounded-full text-xs tracking-wider uppercase font-medium border border-cardBorder bg-darkSurface text-zinc-300 hover:border-gold-500/50 transition cursor-pointer">
+          Bolsos (<span id="count-Bolsos">0</span>)
+        </button>
+        <button onclick="filterCategory('Carteras')" class="filter-btn px-4 py-2 rounded-full text-xs tracking-wider uppercase font-medium border border-cardBorder bg-darkSurface text-zinc-300 hover:border-gold-500/50 transition cursor-pointer">
+          Carteras (<span id="count-Carteras">0</span>)
+        </button>
+        <button onclick="filterCategory('Crossbody')" class="filter-btn px-4 py-2 rounded-full text-xs tracking-wider uppercase font-medium border border-cardBorder bg-darkSurface text-zinc-300 hover:border-gold-500/50 transition cursor-pointer">
+          Crossbody (<span id="count-Crossbody">0</span>)
+        </button>
+        <button onclick="filterCategory('Mochilas')" class="filter-btn px-4 py-2 rounded-full text-xs tracking-wider uppercase font-medium border border-cardBorder bg-darkSurface text-zinc-300 hover:border-gold-500/50 transition cursor-pointer">
+          Mochilas (<span id="count-Mochilas">0</span>)
+        </button>
+        <button onclick="filterCategory('Accesorios')" class="filter-btn px-4 py-2 rounded-full text-xs tracking-wider uppercase font-medium border border-cardBorder bg-darkSurface text-zinc-300 hover:border-gold-500/50 transition cursor-pointer">
+          Accesorios (<span id="count-Accesorios">0</span>)
+        </button>
+        <button onclick="filterCategory('Ropa')" class="filter-btn px-4 py-2 rounded-full text-xs tracking-wider uppercase font-medium border border-cardBorder bg-darkSurface text-zinc-300 hover:border-gold-500/50 transition cursor-pointer">
+          Ropa (<span id="count-Ropa">0</span>)
+        </button>
+      </div>
+
+      <!-- Filtros Avanzados: Precio y Orden -->
+      <div class="bg-cardBg/90 border border-cardBorder rounded-xl p-3.5 mb-8 max-w-4xl mx-auto shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-zinc-400 font-semibold flex items-center gap-1.5 text-[11px]">
+              <i class="fa-solid fa-filter text-gold-400"></i> Rango de Precio:
+            </span>
+            <div class="inline-flex flex-wrap rounded-lg border border-cardBorder p-0.5 bg-darkSurface" id="priceFilterGroup">
+              <button type="button" onclick="filterByPriceRange('all')" class="price-filter-btn active px-3 py-1 rounded text-[11px] font-medium bg-gold-500 text-carbon transition cursor-pointer">
+                Todos
+              </button>
+              <button type="button" onclick="filterByPriceRange('under1000')" class="price-filter-btn px-3 py-1 rounded text-[11px] font-medium text-zinc-300 hover:text-white transition cursor-pointer">
+                Hasta $1,000
+              </button>
+              <button type="button" onclick="filterByPriceRange('1000to2500')" class="price-filter-btn px-3 py-1 rounded text-[11px] font-medium text-zinc-300 hover:text-white transition cursor-pointer">
+                $1,000 - $2,500
+              </button>
+              <button type="button" onclick="filterByPriceRange('above2500')" class="price-filter-btn px-3 py-1 rounded text-[11px] font-medium text-zinc-300 hover:text-white transition cursor-pointer">
+                $2,500+ (Élite)
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <span class="text-zinc-400 font-semibold text-[11px] flex items-center gap-1">
+              <i class="fa-solid fa-arrow-down-short-wide text-gold-400"></i> Ordenar:
+            </span>
+            <select id="catalogSortSelect" onchange="sortCatalogProducts(this.value)" class="bg-darkSurface border border-cardBorder rounded px-2.5 py-1 text-zinc-200 text-xs focus:outline-none focus:border-gold-500 font-medium cursor-pointer">
+              <option value="featured">Destacados Vizantino</option>
+              <option value="price-asc">Precio: Menor a Mayor</option>
+              <option value="price-desc">Precio: Mayor a Menor</option>
+              <option value="name-asc">Nombre: A - Z</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid Interactivo de Productos -->
+      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
+        <!-- Renderizado dinámicamente por renderCatalog() -->
+      </div>
+
+      <!-- Estado Vacío -->
+      <div id="noProductsFound" class="hidden text-center py-16 bg-darkSurface/40 border border-cardBorder/60 rounded-xl p-8 max-w-2xl mx-auto">
+        <div class="w-14 h-14 mx-auto rounded-full bg-gold-500/10 border border-gold-500/30 flex items-center justify-center text-gold-400 text-xl mb-3">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </div>
+        <h3 class="font-serif text-2xl text-white font-bold mb-2">Sin coincidencias</h3>
+        <p class="text-zinc-400 text-xs sm:text-sm max-w-md mx-auto leading-relaxed mb-4">
+          No encontramos piezas con ese filtro. Prueba seleccionando otra categoría o limpiando tu búsqueda.
+        </p>
+        <button type="button" onclick="filterCategory('todos'); filterByPriceRange('all');" class="px-5 py-2.5 bg-gold-500 hover:bg-gold-400 text-carbon rounded text-xs font-bold uppercase tracking-wider transition cursor-pointer">
+          Ver Todo el Catálogo
+        </button>
       </div>
     </section>
 
