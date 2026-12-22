@@ -200,8 +200,12 @@
       <span>Usa el buscador para localizar productos por <b class="text-white">Nombre, SKU o Código</b></span>
     </div>
 
-    <!-- Datos del Vendedor, Configurar Hardware y Cerrar Sesión -->
+    <!-- Datos del Vendedor, Panel Único Admin, Configurar Hardware y Cerrar Sesión -->
     <div class="flex items-center space-x-2 sm:space-x-3">
+      <button id="btnAdminCajaPanel" onclick="openAdminCajaModal()" class="hidden bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-xs px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow cursor-pointer" title="Devoluciones, Eliminar Compra y Corte de Caja (Solo Administrador)">
+        <i class="fa-solid fa-shield-halved text-amber-400"></i>
+        <span class="hidden md:inline font-bold">Admin</span>
+      </button>
       <button onclick="openHardwareConfigModal()" class="bg-[#1e1510] hover:bg-brandGold/20 border border-brandBorder hover:border-brandGold/60 text-brandGoldLight text-xs px-3 py-2 rounded-xl transition flex items-center gap-2 shadow cursor-pointer" title="Configurar Lector de Barras e Impresora de Tickets">
         <i class="fa-solid fa-print text-brandGold"></i>
         <span class="hidden md:inline font-semibold">Lector / Impresora</span>
@@ -823,6 +827,102 @@
     </div>
   </div>
 
+  <!-- MODAL EXCLUSIVO PARA EL ÚNICO USUARIO ADMINISTRADOR (DEVOLUCIONES, ELIMINAR COMPRA, CORTE DE CAJA) -->
+  <div id="adminCajaModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-[#18110c] border border-amber-500/40 rounded-2xl w-full max-w-3xl p-4 sm:p-6 shadow-2xl space-y-4 max-h-[93dvh] overflow-y-auto text-xs">
+      <div class="flex items-center justify-between border-b border-brandBorder pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
+            <i class="fa-solid fa-shield-halved text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-serif font-bold text-lg text-white leading-tight">Panel de Administración de Caja</h3>
+            <p class="text-[11px] text-amber-300/90">Acceso exclusivo para el usuario Administrador único</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('adminCajaModal')" class="text-brandMuted hover:text-white p-1.5 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Pestañas Admin -->
+      <div class="grid grid-cols-2 gap-2 bg-[#120c09] p-1 rounded-xl border border-brandBorder">
+        <button type="button" id="adminTabBtnSales" onclick="switchAdminCajaTab('sales')"
+                class="py-2 px-3 rounded-lg font-bold bg-brandGold text-brandDark transition cursor-pointer flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-rotate-left"></i> Devoluciones / Eliminar Compra
+        </button>
+        <button type="button" id="adminTabBtnCut" onclick="switchAdminCajaTab('cut')"
+                class="py-2 px-3 rounded-lg font-semibold text-brandGoldLight hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-cash-register"></i> Corte de Caja
+        </button>
+      </div>
+
+      <!-- PESTAÑA 1: VENTAS, DEVOLUCIONES Y ELIMINAR COMPRA -->
+      <div id="adminPaneSales" class="space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <input type="text" id="adminSalesSearchInput" oninput="renderAdminSalesList()" placeholder="Buscar por folio (ej. TK-2026-101) o artículo..."
+                 class="flex-1 bg-[#0d0907] border border-brandBorder focus:border-brandGold rounded-xl px-3 py-2 text-white outline-none">
+          <span id="adminSalesCountBadge" class="text-[11px] text-brandMuted font-mono">0 ventas</span>
+        </div>
+
+        <div id="adminSalesListContainer" class="space-y-2.5 max-h-[52dvh] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- PESTAÑA 2: CORTE DE CAJA -->
+      <div id="adminPaneCut" class="hidden space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl bg-[#120c09] border border-brandBorder">
+            <span class="text-[10px] text-brandMuted uppercase block">Ventas Activas</span>
+            <strong id="cutActiveCount" class="text-lg text-white font-mono">0</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-[#120c09] border border-brandBorder">
+            <span class="text-[10px] text-brandMuted uppercase block">Efectivo</span>
+            <strong id="cutCashTotal" class="text-lg text-emerald-400 font-mono">$0.00</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-[#120c09] border border-brandBorder">
+            <span class="text-[10px] text-brandMuted uppercase block">Tarjeta</span>
+            <strong id="cutCardTotal" class="text-lg text-sky-400 font-mono">$0.00</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-[#120c09] border border-brandGold/40">
+            <span class="text-[10px] text-brandGold uppercase block">Total Neto</span>
+            <strong id="cutNetTotal" class="text-lg text-brandGold font-mono">$0.00</strong>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[#120c09] border border-brandBorder space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Fondo Inicial de Caja</label>
+              <input type="number" id="cutInitialFundInput" value="0" min="0" step="10" oninput="recalcCashCutDiff()"
+                     class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-3 py-2 font-mono outline-none focus:border-brandGold">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Efectivo Contado en Cajón</label>
+              <input type="number" id="cutCountedCashInput" value="0" min="0" step="10" oninput="recalcCashCutDiff()"
+                     class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-3 py-2 font-mono outline-none focus:border-brandGold">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Diferencia (Efectivo)</label>
+              <div id="cutCashDiffDisplay" class="w-full bg-[#0d0907] border border-brandBorder rounded-lg px-3 py-2 font-mono font-bold text-emerald-400">$0.00</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-brandMuted pt-1 border-t border-brandBorder/60">
+            <span>Devoluciones en el turno: <strong id="cutReturnsSummary" class="text-rose-400">0 ($0.00)</strong></span>
+            <span>Administrador: <strong id="cutAdminName" class="text-brandGoldLight">Administrador</strong></span>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button type="button" onclick="executeCashCut()"
+                  class="flex-1 py-3 bg-brandGold hover:bg-brandGoldHover text-brandDark font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-print"></i> Cerrar e Imprimir Corte de Caja
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- JAVASCRIPT DEL PUNTO DE VENTA EXCLUSIVO (POS) -->
   <script>
     // 0. Función global accesible inmediatamente para el botón de login
@@ -971,18 +1071,37 @@
       }
     }
 
+    const SINGLE_ADMIN_EMAIL = 'admin@vizantino.com';
+
+    function isSingleAdminUser() {
+      return !!(posUser && String(posUser.email || '').toLowerCase() === SINGLE_ADMIN_EMAIL);
+    }
+
+    function syncAdminUIState() {
+      const btn = document.getElementById('btnAdminCajaPanel');
+      if (!btn) return;
+      if (isSingleAdminUser()) {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
     // 1. Manejo de Sesión de Caja
     function checkCajaSession() {
       const session = sessionStorage.getItem('vizantino_caja_session') || localStorage.getItem('vizantino_caja_session');
       const overlay = document.getElementById('cajaLoginOverlay');
       if (!session) {
         if (overlay) overlay.classList.remove('hidden');
+        posUser = null;
+        syncAdminUIState();
       } else {
         if (overlay) overlay.classList.add('hidden');
         posUser = JSON.parse(session);
         document.getElementById('topbarUserName').textContent = posUser.name;
         document.getElementById('topbarBranchName').textContent = posUser.branch;
         document.getElementById('topbarShiftName').textContent = posUser.shift || 'Turno Activo';
+        syncAdminUIState();
         
         // Poner foco en el buscador principal sólo en computadoras (nunca en móvil)
         if (window.innerWidth >= 1024) {
@@ -1493,6 +1612,14 @@
         includeGiftTicket
       };
       lastCompletedSale = saleSnapshot;
+      saveCajaSaleRecord({
+        ...saleSnapshot,
+        activeBranch,
+        branchStockField,
+        timestamp: Date.now(),
+        status: 'ACTIVA',
+        cutClosed: false
+      });
 
       // Mostrar diseño visual del ticket en pantalla y enviar automáticamente a imprimir
       closeModal('paymentModal');
@@ -2124,6 +2251,357 @@
       saveHardwareConfig();
       const sampleItems = [{ name: 'Bolsa Sienna (Prueba)', qty: 1, price: 3000 }];
       dispatchTicketPrint('PRUEBA-001', 'Cliente de Prueba', 3000, 'EFECTIVO', sampleItems);
+    }
+
+    // ========================================================
+    // 7. MÓDULO EXCLUSIVO DEL ÚNICO ADMINISTRADOR
+    //    (Devoluciones, Eliminar Compra y Corte de Caja)
+    // ========================================================
+    const CAJA_SALES_STORAGE_KEY = 'vizantino_caja_sales_v1';
+    const CAJA_CUTS_STORAGE_KEY = 'vizantino_caja_cuts_v1';
+
+    function getCajaSalesHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(CAJA_SALES_STORAGE_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setCajaSalesHistory(list) {
+      try {
+        localStorage.setItem(CAJA_SALES_STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function saveCajaSaleRecord(record) {
+      const list = getCajaSalesHistory();
+      list.unshift(record);
+      setCajaSalesHistory(list.slice(0, 300));
+    }
+
+    function requireSingleAdmin() {
+      if (!isSingleAdminUser()) {
+        showCajaToast('Acceso denegado: Solo el usuario Administrador único puede realizar esta acción.', 'error');
+        return false;
+      }
+      return true;
+    }
+
+    function openAdminCajaModal() {
+      if (!requireSingleAdmin()) return;
+      switchAdminCajaTab('sales');
+      renderAdminSalesList();
+      refreshCashCutSummary();
+      document.getElementById('adminCajaModal').classList.remove('hidden');
+    }
+
+    function switchAdminCajaTab(tab) {
+      if (!requireSingleAdmin()) return;
+      const paneSales = document.getElementById('adminPaneSales');
+      const paneCut = document.getElementById('adminPaneCut');
+      const btnSales = document.getElementById('adminTabBtnSales');
+      const btnCut = document.getElementById('adminTabBtnCut');
+
+      if (tab === 'cut') {
+        if (paneSales) paneSales.classList.add('hidden');
+        if (paneCut) paneCut.classList.remove('hidden');
+        if (btnCut) btnCut.className = 'py-2 px-3 rounded-lg font-bold bg-brandGold text-brandDark transition cursor-pointer flex items-center justify-center gap-1.5';
+        if (btnSales) btnSales.className = 'py-2 px-3 rounded-lg font-semibold text-brandGoldLight hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5';
+        refreshCashCutSummary();
+      } else {
+        if (paneCut) paneCut.classList.add('hidden');
+        if (paneSales) paneSales.classList.remove('hidden');
+        if (btnSales) btnSales.className = 'py-2 px-3 rounded-lg font-bold bg-brandGold text-brandDark transition cursor-pointer flex items-center justify-center gap-1.5';
+        if (btnCut) btnCut.className = 'py-2 px-3 rounded-lg font-semibold text-brandGoldLight hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5';
+        renderAdminSalesList();
+      }
+    }
+
+    function renderAdminSalesList() {
+      if (!isSingleAdminUser()) return;
+      const container = document.getElementById('adminSalesListContainer');
+      const countBadge = document.getElementById('adminSalesCountBadge');
+      const q = (document.getElementById('adminSalesSearchInput')?.value || '').trim().toLowerCase();
+      if (!container) return;
+
+      let sales = getCajaSalesHistory();
+      if (q) {
+        sales = sales.filter(s =>
+          String(s.folio || '').toLowerCase().includes(q) ||
+          (s.items || []).some(i => String(i.name || '').toLowerCase().includes(q))
+        );
+      }
+
+      if (countBadge) countBadge.textContent = `${sales.length} registro(s)`;
+
+      if (sales.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center text-brandMuted bg-[#120c09] rounded-xl border border-brandBorder">
+            <i class="fa-solid fa-receipt text-2xl text-brandGold/50 mb-2"></i>
+            <p class="font-semibold text-brandGoldLight">No hay compras registradas en esta caja</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = sales.map(s => {
+        const isReturned = s.status === 'DEVUELTA';
+        const itemsDesc = (s.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+        return `
+          <div class="p-3.5 rounded-xl bg-[#120c09] border ${isReturned ? 'border-amber-500/40' : 'border-brandBorder'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono font-bold text-brandGold">${s.folio}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isReturned ? 'bg-amber-950 text-amber-300 border border-amber-500/40' : 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'}">
+                  ${isReturned ? 'DEVUELTA' : 'ACTIVA'}
+                </span>
+                ${s.cutClosed ? '<span class="px-2 py-0.5 rounded text-[10px] bg-zinc-800 text-zinc-400">Corte cerrado</span>' : ''}
+                <span class="text-[10px] text-brandMuted">${s.dateStr || ''}</span>
+              </div>
+              <p class="text-white font-semibold truncate">${itemsDesc || 'Artículos varios'}</p>
+              <p class="text-[11px] text-brandMuted">
+                Total: <strong class="text-emerald-400">$${Number(s.total || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</strong> · ${s.method || 'EFECTIVO'}
+              </p>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              ${!isReturned ? `
+                <button type="button" onclick="processAdminReturn('${s.folio}')"
+                        class="px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold text-[11px] transition flex items-center gap-1 cursor-pointer">
+                  <i class="fa-solid fa-rotate-left"></i> Devolución
+                </button>` : ''}
+              <button type="button" onclick="deleteAdminSale('${s.folio}')"
+                      class="px-3 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-[11px] transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function restoreSaleInventory(sale, movementType, reasonNote) {
+      const branchField = sale.branchStockField || 'stock_independencia';
+      const activeBranch = sale.activeBranch || sale.branch || 'Independencia';
+
+      for (const item of (sale.items || [])) {
+        const prod = catalogProducts.find(p => p.id === item.id);
+        if (!prod) continue;
+        const prevBranch = typeof prod[branchField] === 'number' ? prod[branchField] : (prod.stock || 0);
+        const nextBranch = prevBranch + (item.qty || 1);
+        prod[branchField] = nextBranch;
+
+        const indStock = typeof prod.stock_independencia === 'number' ? prod.stock_independencia : 0;
+        const alfStock = typeof prod.stock_alfareros === 'number' ? prod.stock_alfareros : 0;
+        const tonStock = typeof prod.stock_tonala === 'number' ? prod.stock_tonala : 0;
+        prod.stock = indStock + alfStock + tonStock;
+
+        if (supabaseClient) {
+          try {
+            await supabaseClient.from('products').update({
+              stock: prod.stock,
+              [branchField]: nextBranch,
+              active: prod.stock > 0
+            }).eq('id', prod.id);
+
+            await supabaseClient.from('inventory_kardex').insert({
+              product_id: prod.id,
+              product_name: prod.name,
+              sku: prod.sku || `VZ-${prod.id}`,
+              branch: activeBranch,
+              movement_type: movementType,
+              quantity: item.qty || 1,
+              previous_stock: prevBranch,
+              current_stock: nextBranch,
+              notes: `${reasonNote} Folio ${sale.folio} (Admin: ${posUser.email})`,
+              created_at: new Date().toISOString()
+            });
+          } catch (e) {
+            console.warn('Aviso al restaurar stock en Supabase:', e);
+          }
+        }
+      }
+      renderProductsGrid(currentSearchTerm);
+    }
+
+    async function processAdminReturn(folio) {
+      if (!requireSingleAdmin()) return;
+      const sales = getCajaSalesHistory();
+      const idx = sales.findIndex(s => s.folio === folio);
+      if (idx === -1) return;
+      const sale = sales[idx];
+      if (sale.status === 'DEVUELTA') return;
+
+      const reason = prompt(`Motivo de devolución para el ticket ${folio}:`, 'Devolución en mostrador');
+      if (reason === null) return;
+
+      await restoreSaleInventory(sale, 'DEVOLUCION', reason || 'Devolución de cliente');
+      sales[idx].status = 'DEVUELTA';
+      sales[idx].returnReason = reason;
+      sales[idx].returnedAt = new Date().toISOString();
+      setCajaSalesHistory(sales);
+
+      renderAdminSalesList();
+      refreshCashCutSummary();
+      showCajaToast(`Devolución aplicada a ${folio} e inventario restaurado.`, 'success');
+    }
+
+    async function deleteAdminSale(folio) {
+      if (!requireSingleAdmin()) return;
+      const sales = getCajaSalesHistory();
+      const sale = sales.find(s => s.folio === folio);
+      if (!sale) return;
+
+      if (!confirm(`¿Eliminar definitivamente la compra ${folio}?\n${sale.status === 'ACTIVA' ? 'Se restaurará el inventario de los artículos.' : ''}`)) {
+        return;
+      }
+
+      if (sale.status === 'ACTIVA') {
+        await restoreSaleInventory(sale, 'CANCELACION', 'Compra eliminada por Administrador');
+      }
+
+      const updated = sales.filter(s => s.folio !== folio);
+      setCajaSalesHistory(updated);
+      renderAdminSalesList();
+      refreshCashCutSummary();
+      showCajaToast(`Compra ${folio} eliminada correctamente.`, 'success');
+    }
+
+    function getPendingCutMetrics() {
+      const sales = getCajaSalesHistory().filter(s => !s.cutClosed);
+      const active = sales.filter(s => s.status === 'ACTIVA');
+      const returned = sales.filter(s => s.status === 'DEVUELTA');
+
+      let cashTotal = 0;
+      let cardTotal = 0;
+      active.forEach(s => {
+        if (String(s.method || '').toUpperCase().includes('EFECTIVO')) cashTotal += Number(s.total) || 0;
+        else cardTotal += Number(s.total) || 0;
+      });
+
+      const returnedTotal = returned.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
+      return {
+        activeCount: active.length,
+        cashTotal,
+        cardTotal,
+        netTotal: cashTotal + cardTotal,
+        returnedCount: returned.length,
+        returnedTotal
+      };
+    }
+
+    function refreshCashCutSummary() {
+      if (!isSingleAdminUser()) return;
+      const m = getPendingCutMetrics();
+      document.getElementById('cutActiveCount').textContent = m.activeCount;
+      document.getElementById('cutCashTotal').textContent = `$${m.cashTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+      document.getElementById('cutCardTotal').textContent = `$${m.cardTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+      document.getElementById('cutNetTotal').textContent = `$${m.netTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+      document.getElementById('cutReturnsSummary').textContent = `${m.returnedCount} ($${m.returnedTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })})`;
+      document.getElementById('cutAdminName').textContent = posUser ? posUser.name : 'Administrador';
+      recalcCashCutDiff();
+    }
+
+    function recalcCashCutDiff() {
+      const m = getPendingCutMetrics();
+      const initialFund = parseFloat(document.getElementById('cutInitialFundInput')?.value) || 0;
+      const counted = parseFloat(document.getElementById('cutCountedCashInput')?.value) || 0;
+      const expectedCash = initialFund + m.cashTotal;
+      const diff = counted - expectedCash;
+      const diffEl = document.getElementById('cutCashDiffDisplay');
+      if (diffEl) {
+        diffEl.textContent = `${diff >= 0 ? '+' : ''}$${diff.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+        diffEl.className = `w-full bg-[#0d0907] border border-brandBorder rounded-lg px-3 py-2 font-mono font-bold ${diff === 0 ? 'text-emerald-400' : (diff > 0 ? 'text-sky-400' : 'text-rose-400')}`;
+      }
+    }
+
+    function executeCashCut() {
+      if (!requireSingleAdmin()) return;
+      const m = getPendingCutMetrics();
+      const initialFund = parseFloat(document.getElementById('cutInitialFundInput')?.value) || 0;
+      const counted = parseFloat(document.getElementById('cutCountedCashInput')?.value) || 0;
+      const expectedCash = initialFund + m.cashTotal;
+      const diff = counted - expectedCash;
+
+      if (!confirm(`¿Cerrar corte de caja por un total neto de $${m.netTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN?`)) return;
+
+      const cutRecord = {
+        folio: 'CORTE-' + Date.now().toString().slice(-6),
+        date: new Date().toLocaleDateString('es-MX') + ' ' + new Date().toLocaleTimeString('es-MX'),
+        branch: posUser ? posUser.branch : 'Independencia',
+        adminEmail: posUser.email,
+        adminName: posUser.name,
+        ...m,
+        initialFund,
+        counted,
+        expectedCash,
+        diff
+      };
+
+      // Marcar ventas del turno como cerradas en corte
+      const sales = getCajaSalesHistory().map(s => ({ ...s, cutClosed: true }));
+      setCajaSalesHistory(sales);
+
+      try {
+        const cuts = JSON.parse(localStorage.getItem(CAJA_CUTS_STORAGE_KEY) || '[]');
+        cuts.unshift(cutRecord);
+        localStorage.setItem(CAJA_CUTS_STORAGE_KEY, JSON.stringify(cuts.slice(0, 100)));
+      } catch (e) {}
+
+      printCashCutThermalHTML(cutRecord);
+      refreshCashCutSummary();
+      renderAdminSalesList();
+      showCajaToast(`Corte de caja ${cutRecord.folio} cerrado e impreso.`, 'success');
+    }
+
+    function printCashCutThermalHTML(cut) {
+      const widthMm = Number(hardwareConfig.paperWidth) || 80;
+      let iframe = document.getElementById('thermalPrintFrame');
+      if (iframe) iframe.remove();
+      iframe = document.createElement('iframe');
+      iframe.id = 'thermalPrintFrame';
+      iframe.style.position = 'fixed';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+        @page { size: ${widthMm}mm auto; margin: 2mm; }
+        body { width: ${widthMm - 4}mm; margin: 0; font-family: 'Courier New', monospace; color: #000; background: #fff; font-size: 10px; }
+      </style></head><body>
+        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:5px;">
+          <div style="font-size:13px;font-weight:bold;">VIZANTINO PIEL</div>
+          <div style="font-weight:bold;">CORTE DE CAJA</div>
+          <div>${cut.branch}</div>
+          <div>${cut.folio} · ${cut.date}</div>
+        </div>
+        <div style="line-height:1.45;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:5px;">
+          <div>Admin: <b>${cut.adminName}</b></div>
+          <div>Ventas Activas: <b>${cut.activeCount}</b></div>
+          <div>Devoluciones: <b>${cut.returnedCount} ($${cut.returnedTotal.toFixed(2)})</b></div>
+        </div>
+        <div style="line-height:1.5;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:5px;">
+          <div style="display:flex;justify-content:space-between;"><span>Ventas Efectivo:</span><span>$${cut.cashTotal.toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Ventas Tarjeta:</span><span>$${cut.cardTotal.toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:11px;margin-top:3px;"><span>TOTAL NETO:</span><span>$${cut.netTotal.toFixed(2)}</span></div>
+        </div>
+        <div style="line-height:1.45;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;"><span>Fondo Inicial:</span><span>$${cut.initialFund.toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Efectivo Esperado:</span><span>$${cut.expectedCash.toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Efectivo Contado:</span><span>$${cut.counted.toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>Diferencia:</span><span>${cut.diff >= 0 ? '+' : ''}$${cut.diff.toFixed(2)}</span></div>
+        </div>
+        <div style="text-align:center;padding-top:10px;border-top:1px dashed #000;">
+          <div>_________________________</div>
+          <div>Firma Administrador</div>
+        </div>
+      </body></html>`);
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      }, 200);
     }
 
     // Inicialización al cargar la página
