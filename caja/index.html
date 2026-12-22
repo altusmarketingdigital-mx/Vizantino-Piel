@@ -335,23 +335,19 @@
         </button>
       </div>
 
-      <!-- Selector Rápido de Cliente -->
-      <div class="p-3 bg-[#17100c] border-b border-brandBorder flex items-center gap-2 flex-shrink-0">
-        <div class="w-8 h-8 rounded-lg bg-[#0d0907] border border-brandBorder flex items-center justify-center text-brandGold text-xs">
-          <i class="fa-solid fa-user"></i>
+      <!-- Indicador fijo: Venta siempre de Mostrador -->
+      <div class="p-3 bg-[#17100c] border-b border-brandBorder flex items-center justify-between gap-2 flex-shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-[#0d0907] border border-brandGold/30 flex items-center justify-center text-brandGold text-xs">
+            <i class="fa-solid fa-store"></i>
+          </div>
+          <div>
+            <span class="text-xs font-bold text-white block">Venta de Mostrador</span>
+            <span class="text-[10px] text-brandMuted">Público General en Sucursal</span>
+          </div>
         </div>
-        <div class="flex-1">
-          <select id="cartCustomerSelect" class="w-full bg-[#0d0907] border border-brandBorder text-white text-xs rounded-lg px-2.5 py-1.5 outline-none focus:border-brandGold">
-            <option value="PÚBLICO GENERAL">Público General (Mostrador)</option>
-            <option value="Elena Morales García">Elena Morales García (Particular)</option>
-            <option value="Corporativo Andares S.A.">Corporativo Andares S.A. (Empresa)</option>
-            <option value="Carlos Mendoza Ramos">Carlos Mendoza Ramos (Particular)</option>
-            <option value="Boutique Piel Dorada">Boutique Piel Dorada (Empresa)</option>
-          </select>
-        </div>
-        <button onclick="openQuickNewCustomerModal()" class="w-8 h-8 rounded-lg bg-brandGold/15 hover:bg-brandGold text-brandGold hover:text-brandDark border border-brandGold/30 flex items-center justify-center text-xs transition" title="Registrar cliente rápido">
-          <i class="fa-solid fa-user-plus"></i>
-        </button>
+        <span class="px-2 py-0.5 rounded-full bg-brandGold/15 border border-brandGold/30 text-[10px] font-semibold text-brandGold">Mostrador</span>
+        <input type="hidden" id="cartCustomerSelect" value="Venta de Mostrador">
       </div>
 
       <!-- Lista de Artículos en el Ticket con Scroll -->
@@ -386,6 +382,18 @@
             <span class="font-serif font-bold text-2xl text-emerald-400" id="cartTotalText">$0.00</span>
           </div>
         </div>
+
+        <!-- Opción de Ticket de Regalo -->
+        <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#140e0b] border border-brandBorder hover:border-brandGold/40 cursor-pointer select-none transition">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-gift text-brandGold text-sm"></i>
+            <div>
+              <span class="text-xs font-semibold text-white block leading-tight">¿Requiere Ticket de Regalo?</span>
+              <span class="text-[10px] text-brandMuted">Se emite sin precios para obsequio</span>
+            </div>
+          </div>
+          <input type="checkbox" id="requireGiftTicketCheckbox" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+        </label>
 
         <!-- Botón Grande de Cobro -->
         <button onclick="openPaymentModal()" id="btnProceedToPay" disabled class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-[#201712] disabled:text-zinc-600 disabled:cursor-not-allowed text-white font-bold text-sm py-3.5 rounded-xl shadow-lg flex items-center justify-center space-x-2 transition-all">
@@ -700,8 +708,20 @@
         </button>
       </div>
 
-      <!-- Diseño Visual del Ticket Térmico -->
-      <div class="bg-[#f8f5f0] text-[#17120e] rounded-xl p-4 sm:p-5 shadow-inner font-mono text-[11px] leading-snug border-t-4 border-b-4 border-dashed border-[#c6a477]/70 mx-auto max-w-[330px]">
+      <!-- Pestañas Ticket de Venta vs Ticket de Regalo -->
+      <div id="tkPreviewTabs" class="hidden grid grid-cols-2 gap-1.5 bg-[#120c09] p-1 rounded-xl border border-brandBorder text-[11px]">
+        <button type="button" id="tkTabSaleBtn" onclick="switchTicketPreviewTab('sale')"
+                class="py-1.5 px-2 rounded-lg font-bold bg-brandGold text-brandDark transition cursor-pointer">
+          <i class="fa-solid fa-receipt mr-1"></i> Ticket de Venta
+        </button>
+        <button type="button" id="tkTabGiftBtn" onclick="switchTicketPreviewTab('gift')"
+                class="py-1.5 px-2 rounded-lg font-semibold text-brandGoldLight hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-gift mr-1"></i> Ticket de Regalo
+        </button>
+      </div>
+
+      <!-- Diseño Visual del Ticket Térmico (VENTA) -->
+      <div id="tkPreviewSaleCard" class="bg-[#f8f5f0] text-[#17120e] rounded-xl p-4 sm:p-5 shadow-inner font-mono text-[11px] leading-snug border-t-4 border-b-4 border-dashed border-[#c6a477]/70 mx-auto max-w-[330px]">
         <div class="text-center border-b border-dashed border-neutral-400 pb-2.5 mb-2.5">
           <img src="../logo-gold.png" alt="Vizantino Piel" class="h-11 mx-auto mb-1.5 object-contain brightness-50 contrast-150" onerror="this.style.display='none'">
           <div class="font-serif font-bold text-base tracking-[0.18em] text-[#120d0a]">VIZANTINO PIEL</div>
@@ -716,7 +736,7 @@
           <div class="flex justify-between"><span>Folio:</span><strong id="tkPreviewFolio">TK-2026-101</strong></div>
           <div class="flex justify-between"><span>Fecha:</span><span id="tkPreviewDate"></span></div>
           <div class="flex justify-between"><span>Atendió:</span><span id="tkPreviewSeller"></span></div>
-          <div class="flex justify-between"><span>Cliente:</span><strong id="tkPreviewCustomer" class="truncate max-w-[175px]"></strong></div>
+          <div class="flex justify-between"><span>Tipo:</span><strong id="tkPreviewCustomer" class="truncate max-w-[175px]">Venta de Mostrador</strong></div>
         </div>
 
         <table class="w-full text-[10px] border-b border-dashed border-neutral-400 mb-2.5">
@@ -742,6 +762,46 @@
           <p id="tkPreviewFooter" class="text-[10px] font-semibold text-neutral-800">¡Gracias por su compra!</p>
           <p class="text-[9px] text-neutral-600">Tel / WA: <span id="tkPreviewFooterPhone">33 2908 9920</span></p>
           <p class="text-[9px] text-neutral-500">Garantía en piel genuina · www.vizantinopiel.com</p>
+        </div>
+      </div>
+
+      <!-- Diseño Visual del Ticket de Regalo (SIN PRECIOS) -->
+      <div id="tkPreviewGiftCard" class="hidden bg-[#f8f5f0] text-[#17120e] rounded-xl p-4 sm:p-5 shadow-inner font-mono text-[11px] leading-snug border-t-4 border-b-4 border-dashed border-[#c6a477]/80 mx-auto max-w-[330px]">
+        <div class="text-center border-b border-dashed border-neutral-400 pb-2.5 mb-2.5">
+          <img src="../logo-gold.png" alt="Vizantino Piel" class="h-11 mx-auto mb-1.5 object-contain brightness-50 contrast-150" onerror="this.style.display='none'">
+          <div class="font-serif font-bold text-base tracking-[0.18em] text-[#120d0a]">VIZANTINO PIEL</div>
+          <div id="tkGiftBranch" class="text-[10px] text-neutral-800 font-sans font-bold mt-0.5">Sucursal Independencia</div>
+          <div id="tkGiftAddress" class="text-[9.5px] text-neutral-700 font-sans mt-0.5">Independencia #248, Tlaquepaque Centro, Jal.</div>
+          <div id="tkGiftPhones" class="text-[9.5px] text-neutral-700 font-sans">Tel / WA: 33 2908 9920</div>
+          <div class="text-[9.5px] text-neutral-700 font-sans font-semibold">www.vizantinopiel.com</div>
+          <div class="mt-2 py-1 px-2 rounded bg-[#120d0a] text-[#f5ebe1] text-[10px] font-bold tracking-[0.2em] uppercase inline-block">
+            ★ TICKET DE REGALO ★
+          </div>
+        </div>
+
+        <div class="space-y-0.5 text-[10px] border-b border-dashed border-neutral-400 pb-2.5 mb-2.5">
+          <div class="flex justify-between"><span>Folio Ref.:</span><strong id="tkGiftFolio">TK-2026-101</strong></div>
+          <div class="flex justify-between"><span>Fecha:</span><span id="tkGiftDate"></span></div>
+          <div class="flex justify-between"><span>Atendió:</span><span id="tkGiftSeller"></span></div>
+        </div>
+
+        <table class="w-full text-[10px] border-b border-dashed border-neutral-400 mb-3">
+          <thead>
+            <tr class="border-b border-neutral-300 text-neutral-600">
+              <th class="text-left py-1 font-bold">CANT</th>
+              <th class="text-left py-1 font-bold">ARTÍCULO EN PIEL GENUINA</th>
+            </tr>
+          </thead>
+          <tbody id="tkGiftItemsBody"></tbody>
+        </table>
+
+        <div class="text-center space-y-1.5 pt-1">
+          <p class="font-serif italic text-xs font-bold text-[#120d0a]">"Un detalle único hecho para trascender"</p>
+          <p class="text-[9.5px] text-neutral-700 leading-tight font-sans">
+            Válido para cambio de talla, color o modelo en sucursal dentro de los 15 días posteriores presentando este ticket (piezas sin uso ni grabado personalizado).
+          </p>
+          <div class="tracking-[0.22em] text-[10px] font-bold text-neutral-800 pt-1" id="tkGiftBarcode">*REGALO-TK-2026-101*</div>
+          <p class="text-[9px] text-neutral-500">www.vizantinopiel.com · Tel / WA: <span id="tkGiftFooterPhone">33 2908 9920</span></p>
         </div>
       </div>
 
@@ -1354,7 +1414,8 @@
 
     async function confirmAndFinishSale() {
       const total = cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
-      const customer = document.getElementById('cartCustomerSelect').value;
+      const customer = 'Venta de Mostrador';
+      const includeGiftTicket = !!document.getElementById('requireGiftTicketCheckbox')?.checked;
       const folio = `TK-${new Date().getFullYear()}-${ticketCounter++}`;
 
       let methodDetail = activePaymentMethod;
@@ -1432,17 +1493,20 @@
         phones: hardwareConfig.ticketPhones || '33 2908 9920',
         website: 'www.vizantinopiel.com',
         seller: posUser ? posUser.name : 'Ventas Mostrador',
-        footer: hardwareConfig.ticketFooter || '¡Gracias por su compra!'
+        footer: hardwareConfig.ticketFooter || '¡Gracias por su compra!',
+        includeGiftTicket
       };
       lastCompletedSale = saleSnapshot;
 
       // Mostrar diseño visual del ticket en pantalla y enviar automáticamente a imprimir
       closeModal('paymentModal');
       openSaleTicketPreview(saleSnapshot);
-      dispatchTicketPrint(folio, customer, total, methodDetail, saleSnapshot.items, true);
+      dispatchTicketPrint(folio, customer, total, methodDetail, saleSnapshot.items, true, includeGiftTicket);
 
       // Resetear ticket
       cart = [];
+      const giftChk = document.getElementById('requireGiftTicketCheckbox');
+      if (giftChk) giftChk.checked = false;
       renderCart();
       renderProductsGrid(currentSearchTerm);
       document.getElementById('currentTicketFolio').textContent = `VEN-0${ticketCounter}`;
@@ -1804,21 +1868,21 @@
       });
     })();
 
-    function dispatchTicketPrint(folio, customer, total, method, itemsSnapshot, forceAutoPrint = false) {
+    function dispatchTicketPrint(folio, customer, total, method, itemsSnapshot, forceAutoPrint = false, includeGiftTicket = false) {
       const mode = hardwareConfig.printerMode || 'thermal_print';
       if (mode === 'none' && !forceAutoPrint) return;
       const items = Array.isArray(itemsSnapshot) && itemsSnapshot.length > 0 ? itemsSnapshot : cart;
       const copies = Number(hardwareConfig.printerCopies) || 1;
 
       if (forceAutoPrint || mode === 'thermal_print' || mode === 'both') {
-        printThermalTicketHTML(folio, customer, total, method, items, copies);
+        printThermalTicketHTML(folio, customer, total, method, items, copies, includeGiftTicket);
       }
       if (mode === 'pdf' || mode === 'both') {
         printSaleTicketPDF(folio, customer, total, method, items);
       }
     }
 
-    function printThermalTicketHTML(folio, customer, total, method, items, copies = 1) {
+    function printThermalTicketHTML(folio, customer, total, method, items, copies = 1, includeGiftTicket = false) {
       const widthMm = Number(hardwareConfig.paperWidth) || 80;
       const branchText = hardwareConfig.ticketHeader || (posUser ? `Sucursal ${posUser.branch}` : 'Sucursal Independencia');
       const addressText = getStoreAddressForBranch(branchText);
@@ -1879,8 +1943,47 @@
           </div>
         </div>`;
 
+      const giftRowsHtml = items.map(item => `
+        <tr>
+          <td style="padding:2px 0;">${item.qty}x</td>
+          <td style="padding:2px 0;">${String(item.name || '').substring(0, widthMm === 58 ? 20 : 28)}</td>
+        </tr>`).join('');
+
+      const giftTicketHtml = `
+        <div style="page-break-before:always;padding-bottom:6mm;">
+          <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:5px;">
+            <img src="${logoUrl}" alt="Vizantino Piel" style="max-height:36px;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%) brightness(0.35);" onerror="this.style.display='none'">
+            <div style="font-size:14px;font-weight:bold;letter-spacing:1px;">VIZANTINO PIEL</div>
+            <div style="font-size:10px;font-weight:bold;">${branchText}</div>
+            <div style="font-size:9px;">${addressText}</div>
+            <div style="font-size:9px;">Tel / WA: ${phonesText}</div>
+            <div style="font-size:9px;font-weight:bold;">www.vizantinopiel.com</div>
+            <div style="font-size:10px;font-weight:bold;margin-top:4px;padding:2px 6px;border:1px solid #000;display:inline-block;">★ TICKET DE REGALO ★</div>
+          </div>
+          <div style="font-size:10px;line-height:1.35;margin-bottom:4px;">
+            <div>Folio Ref.: <b>${folio}</b></div>
+            <div>Fecha: ${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}</div>
+            <div>Atendió: ${posUser ? posUser.name : 'Ventas Mostrador'}</div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:10px;border-top:1px dashed #000;border-bottom:1px dashed #000;margin:4px 0;">
+            <thead>
+              <tr>
+                <th style="text-align:left;padding:3px 0;">CANT</th>
+                <th style="text-align:left;padding:3px 0;">ARTÍCULO EN PIEL GENUINA</th>
+              </tr>
+            </thead>
+            <tbody>${giftRowsHtml}</tbody>
+          </table>
+          <div style="text-align:center;font-size:9px;padding-top:4px;line-height:1.35;">
+            <div style="font-weight:bold;margin-bottom:3px;">"Un detalle único hecho para trascender"</div>
+            <div>Válido para cambio en sucursal dentro de los 15 días posteriores presentando este comprobante (sin uso ni grabado).</div>
+            <div style="margin-top:4px;font-weight:bold;">*REGALO-${folio}*</div>
+          </div>
+        </div>`;
+
       let allCopiesHtml = '';
       for (let i = 0; i < copies; i++) allCopiesHtml += singleTicketHtml(i);
+      if (includeGiftTicket) allCopiesHtml += giftTicketHtml;
 
       let iframe = document.getElementById('thermalPrintFrame');
       if (iframe) iframe.remove();
@@ -1929,6 +2032,24 @@
 
     let lastCompletedSale = null;
 
+    window.switchTicketPreviewTab = function (tab) {
+      const saleCard = document.getElementById('tkPreviewSaleCard');
+      const giftCard = document.getElementById('tkPreviewGiftCard');
+      const saleBtn = document.getElementById('tkTabSaleBtn');
+      const giftBtn = document.getElementById('tkTabGiftBtn');
+      if (tab === 'gift') {
+        if (saleCard) saleCard.classList.add('hidden');
+        if (giftCard) giftCard.classList.remove('hidden');
+        if (giftBtn) giftBtn.className = 'py-1.5 px-2 rounded-lg font-bold bg-brandGold text-brandDark transition cursor-pointer';
+        if (saleBtn) saleBtn.className = 'py-1.5 px-2 rounded-lg font-semibold text-brandGoldLight hover:text-white transition cursor-pointer';
+      } else {
+        if (giftCard) giftCard.classList.add('hidden');
+        if (saleCard) saleCard.classList.remove('hidden');
+        if (saleBtn) saleBtn.className = 'py-1.5 px-2 rounded-lg font-bold bg-brandGold text-brandDark transition cursor-pointer';
+        if (giftBtn) giftBtn.className = 'py-1.5 px-2 rounded-lg font-semibold text-brandGoldLight hover:text-white transition cursor-pointer';
+      }
+    };
+
     function openSaleTicketPreview(sale) {
       if (!sale) return;
       document.getElementById('tkPreviewBranch').textContent = sale.branch;
@@ -1942,7 +2063,7 @@
       document.getElementById('tkPreviewTotal').textContent = `$${sale.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
       document.getElementById('tkPreviewBarcode').textContent = `*${sale.folio}*`;
       document.getElementById('tkPreviewFooter').textContent = sale.footer;
-      document.getElementById('previewTicketStatusSubtitle').textContent = `${sale.folio} · ${sale.method}`;
+      document.getElementById('previewTicketStatusSubtitle').textContent = `${sale.folio} · ${sale.method}${sale.includeGiftTicket ? ' + Ticket de Regalo' : ''}`;
 
       const tbody = document.getElementById('tkPreviewItemsBody');
       if (tbody) {
@@ -1965,6 +2086,31 @@
         payEl.innerHTML = html;
       }
 
+      // Llenar datos del Ticket de Regalo
+      if (document.getElementById('tkGiftBranch')) document.getElementById('tkGiftBranch').textContent = sale.branch;
+      if (document.getElementById('tkGiftAddress')) document.getElementById('tkGiftAddress').textContent = sale.address || getStoreAddressForBranch(sale.branch);
+      if (document.getElementById('tkGiftPhones')) document.getElementById('tkGiftPhones').textContent = `Tel / WA: ${sale.phones || '33 2908 9920'}`;
+      if (document.getElementById('tkGiftFooterPhone')) document.getElementById('tkGiftFooterPhone').textContent = sale.phones || '33 2908 9920';
+      if (document.getElementById('tkGiftFolio')) document.getElementById('tkGiftFolio').textContent = sale.folio;
+      if (document.getElementById('tkGiftDate')) document.getElementById('tkGiftDate').textContent = sale.dateStr;
+      if (document.getElementById('tkGiftSeller')) document.getElementById('tkGiftSeller').textContent = sale.seller;
+      if (document.getElementById('tkGiftBarcode')) document.getElementById('tkGiftBarcode').textContent = `*REGALO-${sale.folio}*`;
+      const giftTbody = document.getElementById('tkGiftItemsBody');
+      if (giftTbody) {
+        giftTbody.innerHTML = sale.items.map(item => `
+          <tr>
+            <td class="py-1 pr-2 font-bold">${item.qty}x</td>
+            <td class="py-1">${item.name}</td>
+          </tr>`).join('');
+      }
+
+      const tabsEl = document.getElementById('tkPreviewTabs');
+      if (tabsEl) {
+        if (sale.includeGiftTicket) tabsEl.classList.remove('hidden');
+        else tabsEl.classList.add('hidden');
+      }
+      switchTicketPreviewTab('sale');
+
       document.getElementById('saleTicketPreviewModal').classList.remove('hidden');
     }
 
@@ -1974,7 +2120,7 @@
       if (type === 'pdf') {
         printSaleTicketPDF(s.folio, s.customer, s.total, s.method, s.items);
       } else {
-        printThermalTicketHTML(s.folio, s.customer, s.total, s.method, s.items, Number(hardwareConfig.printerCopies) || 1);
+        printThermalTicketHTML(s.folio, s.customer, s.total, s.method, s.items, Number(hardwareConfig.printerCopies) || 1, !!s.includeGiftTicket);
       }
     }
 
