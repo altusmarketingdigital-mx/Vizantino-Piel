@@ -815,12 +815,8 @@
                 class="py-2.5 bg-[#1e1510] hover:bg-brandGold/20 border border-brandGold/50 text-brandGoldLight font-bold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-file-pdf text-rose-400"></i> Descargar PDF
         </button>
-        <button type="button" onclick="sendLastSaleWhatsApp()"
-                class="py-2.5 bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-bold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
-          <i class="fa-brands fa-whatsapp text-sm"></i> Enviar WhatsApp
-        </button>
         <button type="button" onclick="closeModal('saleTicketPreviewModal')"
-                class="py-2.5 bg-[#120c09] hover:bg-white/10 border border-brandBorder text-zinc-200 font-semibold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+                class="col-span-2 py-2.5 bg-[#120c09] hover:bg-white/10 border border-brandBorder text-zinc-200 font-semibold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-plus"></i> Nueva Venta
         </button>
       </div>
@@ -2122,24 +2118,6 @@
       } else {
         printThermalTicketHTML(s.folio, s.customer, s.total, s.method, s.items, Number(hardwareConfig.printerCopies) || 1, !!s.includeGiftTicket);
       }
-    }
-
-    function sendLastSaleWhatsApp() {
-      if (!lastCompletedSale) return;
-      const s = lastCompletedSale;
-      const itemsText = s.items.map(i => `• ${i.qty}x ${i.name} ($${(i.price * i.qty).toFixed(2)})`).join('\n');
-      const msg =
-        `*TICKET VIZANTINO PIEL*\n` +
-        `${s.branch}\n` +
-        `📍 ${s.address || getStoreAddressForBranch(s.branch)}\n` +
-        `📞 Tel/WA: ${s.phones || '33 2908 9920'}\n` +
-        `🌐 www.vizantinopiel.com\n\n` +
-        `Folio: *${s.folio}*\n` +
-        `Cliente: ${s.customer}\n\n` +
-        `*Artículos:*\n${itemsText}\n\n` +
-        `*Total:* $${s.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN (${s.method})\n` +
-        `_${s.footer}_`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
     function printTestTicket() {
