@@ -697,6 +697,9 @@
         <!-- Renderizado dinámicamente -->
       </div>
 
+      <!-- Paginación por Hojas -->
+      <div id="catalogPagination" class="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-cardBorder pt-6 hidden"></div>
+
       <!-- Estado Vacío -->
       <div id="noProductsFound" class="hidden text-center py-20 bg-darkSurface/40 border border-cardBorder/60 rounded-xl p-8 max-w-2xl mx-auto">
         <div class="w-16 h-16 mx-auto rounded-full bg-gold-500/10 border border-gold-500/30 flex items-center justify-center text-gold-400 text-2xl mb-4">
@@ -3993,11 +3996,62 @@
         activeBtn.classList.remove('bg-darkSurface', 'text-zinc-300', 'border-cardBorder');
       }
 
+      currentCatalogPage = 1;
       renderCatalog();
     }
 
     
+    let currentCatalogPage = 1;
+    const CATALOG_PAGE_SIZE = 12;
+
+    function goToCatalogPage(page) {
+      currentCatalogPage = page;
+      renderCatalog();
+      const target = document.getElementById('catalogo') || document.getElementById('productGrid');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderCatalogPagination(totalItems, totalPages) {
+      const pagEl = document.getElementById('catalogPagination');
+      if (!pagEl) return;
+      if (totalPages <= 1) {
+        pagEl.classList.add('hidden');
+        pagEl.innerHTML = '';
+        return;
+      }
+      pagEl.classList.remove('hidden');
+      const startItem = (currentCatalogPage - 1) * CATALOG_PAGE_SIZE + 1;
+      const endItem = Math.min(totalItems, currentCatalogPage * CATALOG_PAGE_SIZE);
+
+      let pagesHtml = '';
+      for (let p = 1; p <= totalPages; p++) {
+        const isActive = p === currentCatalogPage;
+        pagesHtml += `
+          <button type="button" onclick="goToCatalogPage(${p})"
+                  class="w-9 h-9 rounded-lg text-xs font-bold transition cursor-pointer ${isActive ? 'bg-gold-500 text-carbon shadow-md' : 'bg-cardBg border border-cardBorder text-zinc-300 hover:border-gold-500/50 hover:text-white'}">
+            ${p}
+          </button>`;
+      }
+
+      pagEl.innerHTML = `
+        <span class="text-xs text-zinc-400">
+          Hoja <strong class="text-gold-400">${currentCatalogPage}</strong> de <strong class="text-white">${totalPages}</strong> · Mostrando ${startItem}–${endItem} de ${totalItems} piezas
+        </span>
+        <div class="flex flex-wrap items-center justify-center gap-1.5">
+          <button type="button" onclick="goToCatalogPage(${currentCatalogPage - 1})" ${currentCatalogPage <= 1 ? 'disabled' : ''}
+                  class="px-3 h-9 rounded-lg text-xs font-semibold border border-cardBorder bg-cardBg text-zinc-300 hover:border-gold-500/50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+            <i class="fa-solid fa-chevron-left mr-1"></i> Anterior
+          </button>
+          ${pagesHtml}
+          <button type="button" onclick="goToCatalogPage(${currentCatalogPage + 1})" ${currentCatalogPage >= totalPages ? 'disabled' : ''}
+                  class="px-3 h-9 rounded-lg text-xs font-semibold border border-cardBorder bg-cardBg text-zinc-300 hover:border-gold-500/50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+            Siguiente <i class="fa-solid fa-chevron-right ml-1"></i>
+          </button>
+        </div>`;
+    }
+
     function filterByPriceRange(range) {
+      currentCatalogPage = 1;
       currentPriceFilter = range;
       document.querySelectorAll('.price-filter-btn').forEach(btn => {
         btn.classList.remove('active', 'bg-gold-500', 'text-carbon');
@@ -4013,11 +4067,13 @@
     }
 
     function sortCatalogProducts(sortVal) {
+      currentCatalogPage = 1;
       currentSortOrder = sortVal;
       renderCatalog();
     }
 
     function handleSearch(query) {
+      currentCatalogPage = 1;
       currentSearchQuery = query.trim().toLowerCase();
       renderCatalog();
     }
@@ -4063,12 +4119,19 @@
       if (filtered.length === 0) {
         container.innerHTML = "";
         emptyState.classList.remove('hidden');
+        renderCatalogPagination(0, 0);
         return;
       }
 
       emptyState.classList.add('hidden');
 
-      container.innerHTML = filtered.map(product => {
+      const totalPages = Math.max(1, Math.ceil(filtered.length / CATALOG_PAGE_SIZE));
+      if (currentCatalogPage > totalPages) currentCatalogPage = totalPages;
+      const startIdx = (currentCatalogPage - 1) * CATALOG_PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + CATALOG_PAGE_SIZE);
+      renderCatalogPagination(filtered.length, totalPages);
+
+      container.innerHTML = pageItems.map(product => {
         const isOutOfStock = product.stock <= 0;
         const isLowStock = product.stock > 0 && product.stock <= 5;
         const canCustomize = typeof isProductCustomizable === 'function' ? isProductCustomizable(product) : true;
