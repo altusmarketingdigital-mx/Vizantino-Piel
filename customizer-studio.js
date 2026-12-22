@@ -326,7 +326,7 @@
     <div id="simulatorModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-2 sm:p-5">
       <div class="absolute inset-0 bg-black/90 backdrop-blur-md modal-backdrop" onclick="closeSimulatorModal()"></div>
 
-      <div class="relative bg-[#17110d] border border-gold-500/50 rounded-2xl max-w-5xl w-full p-4 sm:p-7 z-10 max-h-[95vh] overflow-y-auto shadow-2xl space-y-5 text-left">
+      <div class="relative bg-[#17110d] border border-gold-500/50 rounded-2xl max-w-5xl w-full p-4 sm:p-7 z-10 max-h-[94dvh] overflow-y-auto shadow-2xl space-y-5 text-left">
         <button type="button" onclick="closeSimulatorModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white p-2 z-20 cursor-pointer" title="Cerrar editor">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
@@ -344,9 +344,9 @@
           </p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="flex flex-col-reverse lg:grid lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           <!-- Columna Izquierda: Controles (5 cols) -->
-          <div class="lg:col-span-5 space-y-4">
+          <div class="w-full lg:col-span-5 space-y-4">
             <!-- 1. Modelo y Color -->
             <div class="bg-[#100b08] p-3.5 rounded-xl border border-gold-500/25 space-y-3">
               <div>
@@ -497,7 +497,7 @@
           </div>
 
           <!-- Columna Derecha: Lienzo Interactivo (7 cols) -->
-          <div class="lg:col-span-7 space-y-2.5">
+          <div class="w-full lg:col-span-7 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="flex items-center gap-1.5 text-gold-400 text-xs uppercase tracking-wider font-semibold">
                 <i class="fa-solid fa-hand-pointer text-xs"></i> Lienzo Interactivo (Arrastra, Rota y Redimensiona)
@@ -516,7 +516,7 @@
 
             <!-- Escenario / Canvas -->
             <div id="simProductStage"
-                 class="relative w-full aspect-square max-h-[430px] bg-[#0c0806] rounded-xl overflow-hidden border border-gold-500/40 shadow-2xl flex items-center justify-center select-none touch-none">
+                 class="relative w-full aspect-square max-h-[290px] sm:max-h-[380px] lg:max-h-[430px] bg-[#0c0806] rounded-xl overflow-hidden border border-gold-500/40 shadow-2xl flex items-center justify-center select-none touch-none">
 
               <!-- Cuadrícula técnica -->
               <div class="absolute inset-0 bg-[radial-gradient(#3a291e_1px,transparent_1px)] [background-size:16px_16px] opacity-40 pointer-events-none"></div>
