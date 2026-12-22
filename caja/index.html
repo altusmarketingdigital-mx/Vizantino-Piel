@@ -954,9 +954,9 @@
       } else if (email === 'almacen@vizantinopiel.com' && pass === 'Almacen2026!') {
         valid = true;
         userName = 'Almacén Central';
-      } else if (email === 'admin@vizantino.com' && pass === 'Vizantino2026!') {
+      } else if (email === 'admin.caja@vizantinopiel.com' && pass === 'CajaAdmin2026!') {
         valid = true;
-        userName = 'Administrador General';
+        userName = 'Administrador de Caja';
       }
 
       if (valid) {
@@ -1071,7 +1071,7 @@
       }
     }
 
-    const SINGLE_ADMIN_EMAIL = 'admin@vizantino.com';
+    const SINGLE_ADMIN_EMAIL = 'admin.caja@vizantinopiel.com';
 
     function isSingleAdminUser() {
       return !!(posUser && String(posUser.email || '').toLowerCase() === SINGLE_ADMIN_EMAIL);
@@ -1111,66 +1111,6 @@
           }, 150);
         }
       }
-    }
-
-    function handleCajaLogin(e) {
-      if (e) {
-        if (typeof e.preventDefault === 'function') e.preventDefault();
-        if (typeof e.stopPropagation === 'function') e.stopPropagation();
-      }
-      
-      const emailEl = document.getElementById('cajaEmailInput');
-      const passEl = document.getElementById('cajaPasswordInput');
-      const branchEl = document.getElementById('cajaBranchSelect');
-      const errorBox = document.getElementById('cajaLoginError');
-      const errorMsg = document.getElementById('cajaLoginErrorMsg');
-
-      const email = emailEl ? emailEl.value.trim().toLowerCase() : '';
-      const pass = passEl ? passEl.value.trim() : '';
-      const branch = branchEl ? branchEl.value : 'Independencia';
-
-      let valid = false;
-      let userName = 'Vendedor';
-
-      if (email === 'ventas@vizantinopiel.com' && pass === 'Ventas2026!') {
-        valid = true;
-        userName = 'Ventas Mostrador';
-      } else if (email === 'direccion@vizantinopiel.com' && pass === 'Vizantino2026Master!') {
-        valid = true;
-        userName = 'Dirección General';
-      } else if (email === 'almacen@vizantinopiel.com' && pass === 'Almacen2026!') {
-        valid = true;
-        userName = 'Almacén Central';
-      }
-
-      if (valid) {
-        if (errorBox) errorBox.classList.add('hidden');
-        const sessionData = {
-          email,
-          name: userName,
-          branch,
-          shift: 'Turno ' + (new Date().getHours() < 14 ? 'Matutino' : 'Vespertino'),
-          loggedAt: new Date().toISOString()
-        };
-        try {
-          sessionStorage.setItem('vizantino_caja_session', JSON.stringify(sessionData));
-          localStorage.setItem('vizantino_caja_session', JSON.stringify(sessionData));
-        } catch (err) {}
-        
-        // Ocultar modal de login inmediatamente
-        const overlay = document.getElementById('cajaLoginOverlay');
-        if (overlay) {
-          overlay.classList.add('hidden');
-          overlay.style.display = 'none';
-        }
-        checkCajaSession();
-      } else {
-        if (errorBox) {
-          errorBox.classList.remove('hidden');
-          errorMsg.textContent = 'Correo o contraseña incorrectos. Verifica tus credenciales de vendedor.';
-        }
-      }
-      return false;
     }
 
     function toggleCajaPassword() {
