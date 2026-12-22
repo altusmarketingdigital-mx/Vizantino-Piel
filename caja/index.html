@@ -1098,15 +1098,6 @@
 
       const term = (searchTerm || '').trim().toLowerCase();
 
-      // REQUISITO: Si NO hay término de búsqueda ni categoría seleccionada específica, NO mostrar productos
-      if (!term && currentCategory === 'ALL') {
-        if (emptyPrompt) emptyPrompt.classList.remove('hidden');
-        grid.classList.add('hidden');
-        grid.innerHTML = '';
-        if (countLabel) countLabel.textContent = 'Ingresa un término para buscar';
-        return;
-      }
-
       // Filtrar catálogo por término o por categoría seleccionada
       let list = catalogProducts;
       if (currentCategory !== 'ALL') {
