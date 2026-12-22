@@ -20,6 +20,7 @@
   <!-- Supabase JS Client & jsPDF para tickets -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="../vizantino-dialogs.js"></script>
 
   <script>
     tailwind.config = {
@@ -1226,13 +1227,18 @@
       }
     }
 
-    function logoutCaja() {
-      if (confirm('¿Deseas cerrar el turno de caja actual?')) {
+    async function logoutCaja() {
+      const ok = await vpConfirm('¿Deseas cerrar el turno de caja actual?', 'Cerrar Turno de Caja', 'Cerrar Turno', 'Cancelar');
+      if (ok) {
         sessionStorage.removeItem('vizantino_caja_session');
         localStorage.removeItem('vizantino_caja_session');
         posUser = null;
+        syncAdminUIState();
         const overlay = document.getElementById('cajaLoginOverlay');
-        if (overlay) overlay.classList.remove('hidden');
+        if (overlay) {
+          overlay.style.display = '';
+          overlay.classList.remove('hidden');
+        }
         document.getElementById('cajaPasswordInput').value = '';
       }
     }
@@ -1429,9 +1435,10 @@
       renderCart();
     }
 
-    function clearCurrentCart() {
+    async function clearCurrentCart() {
       if (cart.length === 0) return;
-      if (confirm('¿Vaciar los productos del ticket actual?')) {
+      const ok = await vpConfirm('¿Vaciar los productos del ticket actual?', 'Limpiar Ticket', 'Vaciar', 'Cancelar');
+      if (ok) {
         cart = [];
         renderCart();
       }
@@ -1796,10 +1803,10 @@
       document.getElementById('newCustomerModal').classList.remove('hidden');
     }
 
-    function saveQuickCustomer() {
+    async function saveQuickCustomer() {
       const name = document.getElementById('quickCustName').value.trim();
       if (!name) {
-        alert('Ingresa el nombre del cliente');
+        await vpAlert('Ingresa el nombre del cliente para continuar.', 'Dato Requerido');
         return;
       }
       const select = document.getElementById('cartCustomerSelect');
@@ -2471,7 +2478,7 @@
       const sale = sales[idx];
       if (sale.status === 'DEVUELTA') return;
 
-      const reason = prompt(`Motivo de devolución para el ticket ${folio}:`, 'Devolución en mostrador');
+      const reason = await vpPrompt(`Ingresa el motivo de devolución para el ticket ${folio}:`, 'Devolución en mostrador', 'Procesar Devolución');
       if (reason === null) return;
 
       await restoreSaleInventory(sale, 'DEVOLUCION', reason || 'Devolución de cliente');
@@ -2491,7 +2498,13 @@
       const sale = sales.find(s => s.folio === folio);
       if (!sale) return;
 
-      if (!confirm(`¿Eliminar definitivamente la compra ${folio}?\n${sale.status === 'ACTIVA' ? 'Se restaurará el inventario de los artículos.' : ''}`)) {
+      const ok = await vpConfirm(
+        `¿Eliminar definitivamente la compra ${folio}?\n${sale.status === 'ACTIVA' ? 'Se restaurará el inventario de los artículos.' : ''}`,
+        'Eliminar Compra',
+        'Sí, Eliminar',
+        'Cancelar'
+      );
+      if (!ok) {
         return;
       }
 
@@ -2612,7 +2625,7 @@
       }
     }
 
-    function executeCashCut() {
+    async function executeCashCut() {
       if (!requireSingleAdmin()) return;
       const m = getPendingCutMetrics();
       const denoms = getDenominationsBreakdown();
@@ -2623,7 +2636,13 @@
       const expectedCash = initialFund + m.cashTotal;
       const diff = counted - expectedCash;
 
-      if (!confirm(`¿Cerrar corte de caja por un total neto de $${m.netTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN?`)) return;
+      const ok = await vpConfirm(
+        `¿Cerrar corte de caja por un total neto de $${m.netTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN?`,
+        'Confirmar Corte de Caja',
+        'Cerrar e Imprimir',
+        'Cancelar'
+      );
+      if (!ok) return;
 
       const cutRecord = {
         folio: 'CORTE-' + Date.now().toString().slice(-6),

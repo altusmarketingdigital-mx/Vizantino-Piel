@@ -221,7 +221,7 @@
       const email = getVal('custEmail');
       if (!name || !phone || !email) {
         if (typeof showToast === 'function') showToast('Completa tu nombre, WhatsApp y correo para continuar', 'warning');
-        else alert('Completa tu nombre, WhatsApp y correo para continuar.');
+        else if (typeof vpAlert === 'function') vpAlert('Completa tu nombre, WhatsApp y correo para continuar.', 'Datos Incompletos');
         return;
       }
       if (deliveryMode === 'shipping') {
@@ -229,7 +229,7 @@
         const simpleAddr = getVal('custSimpleAddress');
         if (!zip || zip.length < 5 || !simpleAddr) {
           if (typeof showToast === 'function') showToast('Ingresa tu Código Postal y dirección de entrega', 'warning');
-          else alert('Ingresa tu Código Postal y dirección de entrega.');
+          else if (typeof vpAlert === 'function') vpAlert('Ingresa tu Código Postal y dirección de entrega.', 'Dirección Requerida');
           return;
         }
         syncSimpleAddressToLegacy();
