@@ -889,6 +889,107 @@
           </div>
         </div>
 
+        <!-- Desglose de Efectivo por Denominación (Billetes y Monedas) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Billetes -->
+          <div class="p-3.5 rounded-xl bg-[#120c09] border border-brandBorder space-y-2">
+            <div class="flex items-center justify-between border-b border-brandBorder/60 pb-1.5">
+              <span class="font-bold text-brandGoldLight uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-money-bill-wave text-emerald-400"></i> Billetes
+              </span>
+              <strong id="cutBillsSubtotal" class="font-mono text-emerald-400">$0.00</strong>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="cutBillsGrid">
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$1,000</span>
+                <input type="number" min="0" value="0" data-denom="1000" data-kind="bill" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$500</span>
+                <input type="number" min="0" value="0" data-denom="500" data-kind="bill" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$200</span>
+                <input type="number" min="0" value="0" data-denom="200" data-kind="bill" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$100</span>
+                <input type="number" min="0" value="0" data-denom="100" data-kind="bill" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$50</span>
+                <input type="number" min="0" value="0" data-denom="50" data-kind="bill" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$20</span>
+                <input type="number" min="0" value="0" data-denom="20" data-kind="bill" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+            </div>
+          </div>
+
+          <!-- Monedas -->
+          <div class="p-3.5 rounded-xl bg-[#120c09] border border-brandBorder space-y-2">
+            <div class="flex items-center justify-between border-b border-brandBorder/60 pb-1.5">
+              <span class="font-bold text-brandGoldLight uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-coins text-amber-400"></i> Monedas
+              </span>
+              <strong id="cutCoinsSubtotal" class="font-mono text-amber-400">$0.00</strong>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="cutCoinsGrid">
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$20</span>
+                <input type="number" min="0" value="0" data-denom="20" data-kind="coin" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$10</span>
+                <input type="number" min="0" value="0" data-denom="10" data-kind="coin" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$5</span>
+                <input type="number" min="0" value="0" data-denom="5" data-kind="coin" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$2</span>
+                <input type="number" min="0" value="0" data-denom="2" data-kind="coin" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$1</span>
+                <input type="number" min="0" value="0" data-denom="1" data-kind="coin" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+              <div class="flex items-center justify-between gap-1.5 bg-[#0d0907] px-2.5 py-1.5 rounded-lg border border-brandBorder/60">
+                <span class="font-mono text-zinc-200 font-semibold">$0.50</span>
+                <input type="number" min="0" value="0" data-denom="0.5" data-kind="coin" oninput="recalcDenominations()" class="cut-denom-input w-16 bg-[#18110c] border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pagos con Tarjeta (Débito / Crédito / Vouchers Terminal) -->
+        <div class="p-3.5 rounded-xl bg-[#120c09] border border-brandBorder space-y-2.5">
+          <div class="flex items-center justify-between border-b border-brandBorder/60 pb-1.5">
+            <span class="font-bold text-brandGoldLight uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-credit-card text-sky-400"></i> Pagos con Tarjeta (Terminal / Vouchers)
+            </span>
+            <span class="text-[11px] text-sky-300 font-mono">Sistema: <strong id="cutCardBreakdownText">Débito $0.00 · Crédito $0.00</strong></span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Vouchers Débito</label>
+              <input type="number" id="cutCardDebitInput" value="0" min="0" step="0.01" oninput="recalcCashCutDiff()"
+                     class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-3 py-2 font-mono outline-none focus:border-brandGold">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Vouchers Crédito</label>
+              <input type="number" id="cutCardCreditInput" value="0" min="0" step="0.01" oninput="recalcCashCutDiff()"
+                     class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-3 py-2 font-mono outline-none focus:border-brandGold">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Diferencia Tarjeta</label>
+              <div id="cutCardDiffDisplay" class="w-full bg-[#0d0907] border border-brandBorder rounded-lg px-3 py-2 font-mono font-bold text-sky-400">$0.00</div>
+            </div>
+          </div>
+        </div>
+
         <div class="p-4 rounded-xl bg-[#120c09] border border-brandBorder space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -897,8 +998,8 @@
                      class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-3 py-2 font-mono outline-none focus:border-brandGold">
             </div>
             <div>
-              <label class="block text-[10px] uppercase text-brandMuted mb-1">Efectivo Contado en Cajón</label>
-              <input type="number" id="cutCountedCashInput" value="0" min="0" step="10" oninput="recalcCashCutDiff()"
+              <label class="block text-[10px] uppercase text-brandMuted mb-1">Efectivo Contado (Billetes + Monedas)</label>
+              <input type="number" id="cutCountedCashInput" value="0" min="0" step="0.5" oninput="recalcCashCutDiff()"
                      class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-3 py-2 font-mono outline-none focus:border-brandGold">
             </div>
             <div>
@@ -2412,9 +2513,18 @@
 
       let cashTotal = 0;
       let cardTotal = 0;
+      let cardDebitTotal = 0;
+      let cardCreditTotal = 0;
       active.forEach(s => {
-        if (String(s.method || '').toUpperCase().includes('EFECTIVO')) cashTotal += Number(s.total) || 0;
-        else cardTotal += Number(s.total) || 0;
+        const mUpper = String(s.method || '').toUpperCase();
+        const amt = Number(s.total) || 0;
+        if (mUpper.includes('EFECTIVO')) {
+          cashTotal += amt;
+        } else {
+          cardTotal += amt;
+          if (mUpper.includes('CRÉDITO') || mUpper.includes('CREDITO')) cardCreditTotal += amt;
+          else cardDebitTotal += amt;
+        }
       });
 
       const returnedTotal = returned.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
@@ -2422,10 +2532,46 @@
         activeCount: active.length,
         cashTotal,
         cardTotal,
+        cardDebitTotal,
+        cardCreditTotal,
         netTotal: cashTotal + cardTotal,
         returnedCount: returned.length,
         returnedTotal
       };
+    }
+
+    function getDenominationsBreakdown() {
+      const bills = [];
+      const coins = [];
+      let billsTotal = 0;
+      let coinsTotal = 0;
+
+      document.querySelectorAll('.cut-denom-input').forEach(inp => {
+        const denom = parseFloat(inp.getAttribute('data-denom')) || 0;
+        const kind = inp.getAttribute('data-kind');
+        const qty = Math.max(0, parseInt(inp.value, 10) || 0);
+        const subtotal = denom * qty;
+        if (kind === 'bill') {
+          billsTotal += subtotal;
+          bills.push({ denom, qty, subtotal });
+        } else {
+          coinsTotal += subtotal;
+          coins.push({ denom, qty, subtotal });
+        }
+      });
+
+      return { bills, coins, billsTotal, coinsTotal, grandTotal: billsTotal + coinsTotal };
+    }
+
+    function recalcDenominations() {
+      const d = getDenominationsBreakdown();
+      const billsEl = document.getElementById('cutBillsSubtotal');
+      const coinsEl = document.getElementById('cutCoinsSubtotal');
+      const countedEl = document.getElementById('cutCountedCashInput');
+      if (billsEl) billsEl.textContent = `$${d.billsTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+      if (coinsEl) coinsEl.textContent = `$${d.coinsTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+      if (countedEl) countedEl.value = d.grandTotal.toFixed(2);
+      recalcCashCutDiff();
     }
 
     function refreshCashCutSummary() {
@@ -2437,6 +2583,10 @@
       document.getElementById('cutNetTotal').textContent = `$${m.netTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
       document.getElementById('cutReturnsSummary').textContent = `${m.returnedCount} ($${m.returnedTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })})`;
       document.getElementById('cutAdminName').textContent = posUser ? posUser.name : 'Administrador';
+      const cardBreakdownEl = document.getElementById('cutCardBreakdownText');
+      if (cardBreakdownEl) {
+        cardBreakdownEl.textContent = `Débito $${m.cardDebitTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} · Crédito $${m.cardCreditTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+      }
       recalcCashCutDiff();
     }
 
@@ -2451,13 +2601,25 @@
         diffEl.textContent = `${diff >= 0 ? '+' : ''}$${diff.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
         diffEl.className = `w-full bg-[#0d0907] border border-brandBorder rounded-lg px-3 py-2 font-mono font-bold ${diff === 0 ? 'text-emerald-400' : (diff > 0 ? 'text-sky-400' : 'text-rose-400')}`;
       }
+
+      const debitVouchers = parseFloat(document.getElementById('cutCardDebitInput')?.value) || 0;
+      const creditVouchers = parseFloat(document.getElementById('cutCardCreditInput')?.value) || 0;
+      const cardDiff = (debitVouchers + creditVouchers) - m.cardTotal;
+      const cardDiffEl = document.getElementById('cutCardDiffDisplay');
+      if (cardDiffEl) {
+        cardDiffEl.textContent = `${cardDiff >= 0 ? '+' : ''}$${cardDiff.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+        cardDiffEl.className = `w-full bg-[#0d0907] border border-brandBorder rounded-lg px-3 py-2 font-mono font-bold ${cardDiff === 0 ? 'text-emerald-400' : (cardDiff > 0 ? 'text-sky-400' : 'text-rose-400')}`;
+      }
     }
 
     function executeCashCut() {
       if (!requireSingleAdmin()) return;
       const m = getPendingCutMetrics();
+      const denoms = getDenominationsBreakdown();
       const initialFund = parseFloat(document.getElementById('cutInitialFundInput')?.value) || 0;
       const counted = parseFloat(document.getElementById('cutCountedCashInput')?.value) || 0;
+      const debitVouchers = parseFloat(document.getElementById('cutCardDebitInput')?.value) || 0;
+      const creditVouchers = parseFloat(document.getElementById('cutCardCreditInput')?.value) || 0;
       const expectedCash = initialFund + m.cashTotal;
       const diff = counted - expectedCash;
 
@@ -2470,6 +2632,10 @@
         adminEmail: posUser.email,
         adminName: posUser.name,
         ...m,
+        denoms,
+        debitVouchers,
+        creditVouchers,
+        cardCounted: debitVouchers + creditVouchers,
         initialFund,
         counted,
         expectedCash,
@@ -2504,6 +2670,11 @@
       iframe.style.border = '0';
       document.body.appendChild(iframe);
 
+      const billsLines = (cut.denoms?.bills || []).filter(b => b.qty > 0)
+        .map(b => `<div style="display:flex;justify-content:space-between;"><span>$${b.denom} x ${b.qty}</span><span>$${b.subtotal.toFixed(2)}</span></div>`).join('');
+      const coinsLines = (cut.denoms?.coins || []).filter(c => c.qty > 0)
+        .map(c => `<div style="display:flex;justify-content:space-between;"><span>$${c.denom} x ${c.qty}</span><span>$${c.subtotal.toFixed(2)}</span></div>`).join('');
+
       const doc = iframe.contentWindow.document;
       doc.open();
       doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
@@ -2523,9 +2694,13 @@
         </div>
         <div style="line-height:1.5;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:5px;">
           <div style="display:flex;justify-content:space-between;"><span>Ventas Efectivo:</span><span>$${cut.cashTotal.toFixed(2)}</span></div>
-          <div style="display:flex;justify-content:space-between;"><span>Ventas Tarjeta:</span><span>$${cut.cardTotal.toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Tarjeta Débito:</span><span>$${(cut.cardDebitTotal || 0).toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Tarjeta Crédito:</span><span>$${(cut.cardCreditTotal || 0).toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Vouchers Contados:</span><span>$${(cut.cardCounted || 0).toFixed(2)}</span></div>
           <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:11px;margin-top:3px;"><span>TOTAL NETO:</span><span>$${cut.netTotal.toFixed(2)}</span></div>
         </div>
+        ${billsLines ? `<div style="border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;"><div style="font-weight:bold;">BILLETES ($${(cut.denoms?.billsTotal || 0).toFixed(2)}):</div>${billsLines}</div>` : ''}
+        ${coinsLines ? `<div style="border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;"><div style="font-weight:bold;">MONEDAS ($${(cut.denoms?.coinsTotal || 0).toFixed(2)}):</div>${coinsLines}</div>` : ''}
         <div style="line-height:1.45;margin-bottom:10px;">
           <div style="display:flex;justify-content:space-between;"><span>Fondo Inicial:</span><span>$${cut.initialFund.toFixed(2)}</span></div>
           <div style="display:flex;justify-content:space-between;"><span>Efectivo Esperado:</span><span>$${cut.expectedCash.toFixed(2)}</span></div>
