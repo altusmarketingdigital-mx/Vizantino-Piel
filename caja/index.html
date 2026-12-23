@@ -17,9 +17,10 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   
-  <!-- Supabase JS Client & jsPDF para tickets -->
+  <!-- Supabase JS Client, jsPDF & JsBarcode para tickets -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="../vizantino-dialogs.js"></script>
 
   <script>
@@ -785,7 +786,8 @@
         </div>
 
         <div class="text-center space-y-1 pt-1">
-          <div class="tracking-[0.25em] text-[10px] font-bold text-neutral-800" id="tkPreviewBarcode">*TK-2026-101*</div>
+          <div id="tkPreviewBarcodeWrap" class="flex justify-center py-1"></div>
+          <div class="tracking-[0.2em] text-[10px] font-bold text-neutral-800" id="tkPreviewBarcode">*TK-2026-101*</div>
           <p id="tkPreviewFooter" class="text-[10px] font-semibold text-neutral-800">¡Gracias por su compra!</p>
           <p class="text-[9px] text-neutral-600">Tel / WA: <span id="tkPreviewFooterPhone">33 2908 9920</span></p>
           <p class="text-[9px] text-neutral-500">Garantía en piel genuina · www.vizantinopiel.com</p>
@@ -827,7 +829,8 @@
           <p class="text-[9.5px] text-neutral-700 leading-tight font-sans">
             Válido para cambio de talla, color o modelo en sucursal dentro de los 15 días posteriores presentando este ticket (piezas sin uso ni grabado personalizado).
           </p>
-          <div class="tracking-[0.22em] text-[10px] font-bold text-neutral-800 pt-1" id="tkGiftBarcode">*REGALO-TK-2026-101*</div>
+          <div id="tkGiftBarcodeWrap" class="flex justify-center py-1"></div>
+          <div class="tracking-[0.22em] text-[10px] font-bold text-neutral-800 pt-0.5" id="tkGiftBarcode">*REGALO-TK-2026-101*</div>
           <p class="text-[9px] text-neutral-500">www.vizantinopiel.com · Tel / WA: <span id="tkGiftFooterPhone">33 2908 9920</span></p>
         </div>
       </div>
@@ -885,6 +888,10 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <input type="text" id="adminSalesSearchInput" oninput="renderAdminSalesList()" placeholder="Buscar por folio (ej. TK-2026-101) o artículo..."
                  class="flex-1 bg-[#0d0907] border border-brandBorder focus:border-brandGold rounded-xl px-3 py-2 text-white outline-none">
+          <button type="button" onclick="openReturnByTicketPrompt()"
+                  class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+            <i class="fa-solid fa-barcode"></i> Devolución por Ticket
+          </button>
           <span id="adminSalesCountBadge" class="text-[11px] text-brandMuted font-mono">0 ventas</span>
         </div>
 
@@ -1044,6 +1051,30 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE INFORMACIÓN DE VENTA ESCANEADA Y DEVOLUCIÓN -->
+  <div id="scannedSaleModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-[#18110c] border border-brandGold/50 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto text-xs">
+      <div class="flex items-center justify-between border-b border-brandBorder pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-brandGold/15 border border-brandGold/40 flex items-center justify-center text-brandGold">
+            <i class="fa-solid fa-barcode text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-serif font-bold text-base text-white leading-tight">Ticket Escaneado</h3>
+            <p id="scannedSaleFolioBadge" class="text-[11px] font-mono text-brandGold font-bold">TK-2026-101</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('scannedSaleModal')" class="text-brandMuted hover:text-white p-1.5 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div id="scannedSaleDetailsBody" class="space-y-3"></div>
+
+      <div id="scannedSaleActions" class="space-y-2 pt-2 border-t border-brandBorder"></div>
     </div>
   </div>
 
@@ -1965,7 +1996,87 @@
       }) || null;
     }
 
+    function findSaleByScannedCode(rawCode) {
+      let clean = String(rawCode || '').trim().toUpperCase().replace(/\*/g, '');
+      if (clean.startsWith('REGALO-')) clean = clean.replace('REGALO-', '');
+      if (!clean) return null;
+      const sales = getCajaSalesHistory();
+      return sales.find(s => String(s.folio || '').trim().toUpperCase() === clean) || null;
+    }
+
+    function openScannedSaleModal(sale) {
+      if (!sale) return;
+      document.getElementById('scannedSaleFolioBadge').textContent = `${sale.folio} · ${sale.status || 'ACTIVA'}`;
+      const isReturned = sale.status === 'DEVUELTA';
+      const itemsHtml = (sale.items || []).map(i => `
+        <div class="flex justify-between py-1 border-b border-brandBorder/40">
+          <span class="text-zinc-200">${i.qty}x ${i.name}</span>
+          <span class="font-mono text-white font-semibold">$${(i.price * i.qty).toFixed(2)}</span>
+        </div>`).join('');
+
+      document.getElementById('scannedSaleDetailsBody').innerHTML = `
+        <div class="p-3 rounded-xl bg-[#120c09] border border-brandBorder space-y-1.5">
+          <div class="flex justify-between"><span class="text-brandMuted">Estado:</span><strong class="${isReturned ? 'text-amber-400' : 'text-emerald-400'}">${sale.status || 'ACTIVA'}</strong></div>
+          <div class="flex justify-between"><span class="text-brandMuted">Fecha:</span><span class="text-zinc-200">${sale.dateStr || ''}</span></div>
+          <div class="flex justify-between"><span class="text-brandMuted">Sucursal:</span><span class="text-zinc-200">${sale.branch || ''}</span></div>
+          <div class="flex justify-between"><span class="text-brandMuted">Atendió:</span><span class="text-zinc-200">${sale.seller || ''}</span></div>
+          <div class="flex justify-between"><span class="text-brandMuted">Método:</span><span class="text-sky-300 font-semibold">${sale.method || ''}</span></div>
+        </div>
+        <div class="p-3 rounded-xl bg-[#120c09] border border-brandBorder space-y-1">
+          <span class="text-[10px] uppercase tracking-wider text-brandGold font-bold block mb-1">Artículos Vendidos</span>
+          ${itemsHtml}
+          <div class="flex justify-between pt-2 text-sm font-bold text-white">
+            <span>TOTAL:</span>
+            <span class="text-emerald-400 font-mono">$${Number(sale.total || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
+          </div>
+        </div>`;
+
+      const isAdmin = isSingleAdminUser();
+      let actionsHtml = '';
+      if (isAdmin && !isReturned) {
+        actionsHtml += `
+          <button type="button" onclick="closeModal('scannedSaleModal'); processAdminReturn('${sale.folio}', true);"
+                  class="w-full py-2.5 bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-300 font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-rotate-left"></i> Realizar Devolución de este Ticket
+          </button>`;
+      } else if (!isAdmin) {
+        actionsHtml += `
+          <div class="p-2.5 rounded-lg bg-amber-950/30 border border-amber-500/30 text-[11px] text-amber-200 text-center">
+            <i class="fa-solid fa-lock mr-1"></i> Para procesar devoluciones o eliminar esta venta, inicia sesión como Administrador.
+          </div>`;
+      }
+
+      actionsHtml += `
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="lastCompletedSale = findSaleByScannedCode('${sale.folio}'); reprintLastSale('thermal');"
+                  class="py-2.5 bg-brandGold hover:bg-brandGoldHover text-brandDark font-bold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-print"></i> Reimprimir
+          </button>
+          <button type="button" onclick="closeModal('scannedSaleModal')"
+                  class="py-2.5 bg-[#120c09] hover:bg-white/10 border border-brandBorder text-zinc-200 font-semibold rounded-xl transition cursor-pointer">
+            Cerrar
+          </button>
+        </div>`;
+
+      document.getElementById('scannedSaleActions').innerHTML = actionsHtml;
+      document.getElementById('scannedSaleModal').classList.remove('hidden');
+    }
+
     function processScannedBarcode(code) {
+      // 1. Verificar primero si el código corresponde a un ticket de venta (ej. TK-2026-101)
+      const saleMatch = findSaleByScannedCode(code);
+      if (saleMatch) {
+        playScannerBeep(true);
+        const searchInp = document.getElementById('mainSearchInput');
+        if (searchInp && document.activeElement === searchInp) {
+          searchInp.value = '';
+          handleSearchInput('');
+        }
+        openScannedSaleModal(saleMatch);
+        return;
+      }
+
+      // 2. Si no es ticket, buscar producto en catálogo
       const match = findProductByScannedCode(code);
       if (match) {
         playScannerBeep(true);
@@ -2154,6 +2265,29 @@
       }
     }
 
+    function generateTicketBarcodeSvgHtml(code, widthMm = 58) {
+      if (typeof window.JsBarcode !== 'function' || !code) return '';
+      try {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        window.JsBarcode(svg, String(code), {
+          format: 'CODE128',
+          width: widthMm === 58 ? 1.35 : 1.7,
+          height: 34,
+          displayValue: false,
+          margin: 2,
+          lineColor: '#000000',
+          background: '#ffffff'
+        });
+        svg.style.maxWidth = '100%';
+        svg.style.height = 'auto';
+        svg.style.display = 'block';
+        svg.style.margin = '0 auto';
+        return svg.outerHTML;
+      } catch (e) {
+        return '';
+      }
+    }
+
     function dispatchTicketPrint(folio, customer, total, method, itemsSnapshot, forceAutoPrint = false, includeGiftTicket = false) {
       const mode = hardwareConfig.printerMode || 'thermal_print';
       if (mode === 'none' && !forceAutoPrint) return;
@@ -2177,7 +2311,7 @@
 
     function printThermalTicketHTML(folio, customer, total, method, items, copies = 1, includeGiftTicket = false) {
       const widthMm = Number(hardwareConfig.paperWidth) || 58;
-      const printableMm = widthMm === 58 ? 46 : 70;
+      const printableMm = widthMm === 58 ? 42 : 68;
       const branchText = hardwareConfig.ticketHeader || (posUser ? `Sucursal ${posUser.branch}` : 'Sucursal Independencia');
       const addressText = getStoreAddressForBranch(branchText);
       const phonesText = hardwareConfig.ticketPhones || '33 2908 9920';
@@ -2200,8 +2334,10 @@
           <td style="text-align:right;padding:2px 0;white-space:nowrap;vertical-align:top;">$${(item.price * item.qty).toFixed(2)}</td>
         </tr>`).join('');
 
+      const barcodeSvgHtml = generateTicketBarcodeSvgHtml(folio, widthMm);
+
       const singleTicketHtml = (copyIdx) => `
-        <div style="page-break-after:${copyIdx < copies - 1 ? 'always' : 'auto'};padding-bottom:4mm;">
+        <div style="page-break-after:${copyIdx < copies - 1 ? 'always' : 'auto'};padding-bottom:14mm;">
           <div style="text-align:center;border-bottom:1.5px dashed #000;padding-bottom:4px;margin-bottom:4px;">
             <img src="${logoUrl}" alt="Vizantino Piel" style="max-height:34px;margin:0 auto 3px auto;display:block;filter:grayscale(100%) contrast(400%) brightness(0.15);" onerror="this.style.display='none'">
             <div style="font-size:13px;letter-spacing:0.8px;">VIZANTINO PIEL</div>
@@ -2234,7 +2370,10 @@
           <div style="text-align:center;font-size:8.5px;border-top:1.5px dashed #000;padding-top:4px;line-height:1.3;">
             <div>${footerText}</div>
             <div>Garantía en piel genuina · vizantinopiel.com</div>
+            <div style="margin-top:5px;">${barcodeSvgHtml}</div>
+            <div style="font-size:8.5px;letter-spacing:1px;">${folio}</div>
           </div>
+          <div style="height:12mm;line-height:12mm;font-size:8px;text-align:center;color:#fff !important;">.</div>
         </div>`;
 
       const giftRowsHtml = items.map(item => `
@@ -2244,7 +2383,7 @@
         </tr>`).join('');
 
       const giftTicketHtml = `
-        <div style="page-break-before:always;padding-bottom:4mm;">
+        <div style="page-break-before:always;padding-bottom:14mm;">
           <div style="text-align:center;border-bottom:1.5px dashed #000;padding-bottom:4px;margin-bottom:4px;">
             <img src="${logoUrl}" alt="Vizantino Piel" style="max-height:34px;margin:0 auto 3px auto;display:block;filter:grayscale(100%) contrast(400%) brightness(0.15);" onerror="this.style.display='none'">
             <div style="font-size:13px;letter-spacing:0.8px;">VIZANTINO PIEL</div>
@@ -2271,8 +2410,10 @@
           <div style="text-align:center;font-size:8.5px;padding-top:4px;line-height:1.3;">
             <div style="margin-bottom:3px;">"Un detalle único hecho para trascender"</div>
             <div>Válido para cambio en sucursal dentro de los 15 días posteriores presentando este comprobante (sin uso ni grabado).</div>
-            <div style="margin-top:4px;">*REGALO-${folio}*</div>
+            <div style="margin-top:5px;">${barcodeSvgHtml}</div>
+            <div style="margin-top:2px;">*REGALO-${folio}*</div>
           </div>
+          <div style="height:12mm;line-height:12mm;font-size:8px;text-align:center;color:#fff !important;">.</div>
         </div>`;
 
       let allCopiesHtml = '';
@@ -2294,9 +2435,9 @@
       const doc = iframe.contentWindow.document;
       doc.open();
       doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-        @page { size: ${widthMm}mm auto; margin: 0mm; }
+        @page { size: ${widthMm === 58 ? 48 : widthMm}mm auto; margin: 0mm; }
         * { font-weight: 700 !important; color: #000 !important; box-sizing: border-box; }
-        body { width: ${printableMm}mm; margin: 0 auto; padding: 2mm 1.5mm; font-family: Arial, Helvetica, sans-serif; font-weight: 700 !important; color: #000 !important; background: #fff; -webkit-print-color-adjust: exact; }
+        html, body { width: ${printableMm}mm; max-width: 100%; margin: 0; padding: 1.5mm 2.5mm; font-family: Arial, Helvetica, sans-serif; font-size: 9px; font-weight: 700 !important; color: #000 !important; background: #fff; -webkit-print-color-adjust: exact; overflow-wrap: break-word; }
       </style></head><body>${allCopiesHtml}</body></html>`);
       doc.close();
 
@@ -2390,6 +2531,13 @@
       if (document.getElementById('tkGiftDate')) document.getElementById('tkGiftDate').textContent = sale.dateStr;
       if (document.getElementById('tkGiftSeller')) document.getElementById('tkGiftSeller').textContent = sale.seller;
       if (document.getElementById('tkGiftBarcode')) document.getElementById('tkGiftBarcode').textContent = `*REGALO-${sale.folio}*`;
+      const previewBarcodeSvg = generateTicketBarcodeSvgHtml(sale.folio, 58);
+      if (document.getElementById('tkPreviewBarcodeWrap')) {
+        document.getElementById('tkPreviewBarcodeWrap').innerHTML = previewBarcodeSvg;
+      }
+      if (document.getElementById('tkGiftBarcodeWrap')) {
+        document.getElementById('tkGiftBarcodeWrap').innerHTML = previewBarcodeSvg;
+      }
       const giftTbody = document.getElementById('tkGiftItemsBody');
       if (giftTbody) {
         giftTbody.innerHTML = sale.items.map(item => `
@@ -2594,13 +2742,52 @@
       renderProductsGrid(currentSearchTerm);
     }
 
-    async function processAdminReturn(folio) {
+    async function openReturnByTicketPrompt() {
+      if (!requireSingleAdmin()) return;
+      const entered = await vpPrompt(
+        'Lee el código de barras del ticket o ingresa el número de ticket (ej. TK-2026-101):',
+        '',
+        'Devolución por Ticket'
+      );
+      if (entered === null) return;
+      const code = String(entered || '').trim();
+      if (!code) {
+        await vpAlert('Debes leer el código de barras o ingresar un número de ticket válido.', 'Ticket Requerido');
+        return;
+      }
+      const sale = findSaleByScannedCode(code);
+      if (!sale) {
+        playScannerBeep(false);
+        await vpAlert(`No se encontró ninguna venta registrada con el ticket "${code}".`, 'Ticket No Encontrado');
+        return;
+      }
+      playScannerBeep(true);
+      openScannedSaleModal(sale);
+    }
+
+    async function processAdminReturn(folio, skipBarcodePrompt = false) {
       if (!requireSingleAdmin()) return;
       const sales = getCajaSalesHistory();
       const idx = sales.findIndex(s => s.folio === folio);
       if (idx === -1) return;
       const sale = sales[idx];
       if (sale.status === 'DEVUELTA') return;
+
+      if (!skipBarcodePrompt) {
+        const entered = await vpPrompt(
+          `Para autorizar la devolución, lee el código de barras o ingresa el número de ticket (${folio}):`,
+          '',
+          'Leer Código / No. de Ticket'
+        );
+        if (entered === null) return;
+        const normalized = String(entered || '').trim().toUpperCase().replace(/\*/g, '').replace(/^REGALO-/, '');
+        if (!normalized || normalized !== String(folio).trim().toUpperCase()) {
+          playScannerBeep(false);
+          await vpAlert(`El ticket ingresado ("${entered}") no coincide con el folio ${folio}.`, 'Ticket No Coincide');
+          return;
+        }
+        playScannerBeep(true);
+      }
 
       const reason = await vpPrompt(`Ingresa el motivo de devolución para el ticket ${folio}:`, 'Devolución en mostrador', 'Procesar Devolución');
       if (reason === null) return;
@@ -2803,7 +2990,7 @@
 
     function printCashCutThermalHTML(cut) {
       const widthMm = Number(hardwareConfig.paperWidth) || 58;
-      const printableMm = widthMm === 58 ? 46 : 70;
+      const printableMm = widthMm === 58 ? 42 : 68;
       let iframe = document.getElementById('thermalPrintFrame');
       if (iframe) iframe.remove();
       iframe = document.createElement('iframe');
@@ -2822,9 +3009,9 @@
       const doc = iframe.contentWindow.document;
       doc.open();
       doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-        @page { size: ${widthMm}mm auto; margin: 0mm; }
+        @page { size: ${widthMm === 58 ? 48 : widthMm}mm auto; margin: 0mm; }
         * { font-weight: 700 !important; color: #000 !important; box-sizing: border-box; }
-        body { width: ${printableMm}mm; margin: 0 auto; padding: 2mm 1.5mm; font-family: Arial, Helvetica, sans-serif; font-weight: 700 !important; color: #000 !important; background: #fff; font-size: 9.5px; -webkit-print-color-adjust: exact; }
+        html, body { width: ${printableMm}mm; max-width: 100%; margin: 0; padding: 1.5mm 2.5mm; font-family: Arial, Helvetica, sans-serif; font-weight: 700 !important; color: #000 !important; background: #fff; font-size: 9px; -webkit-print-color-adjust: exact; overflow-wrap: break-word; }
       </style></head><body>
         <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:5px;">
           <div style="font-size:13px;font-weight:bold;">VIZANTINO PIEL</div>
@@ -2864,8 +3051,26 @@
       }, 200);
     }
 
+    function syncTicketCounterFromHistory() {
+      try {
+        const sales = getCajaSalesHistory();
+        let maxNum = 100;
+        sales.forEach(s => {
+          const m = String(s.folio || '').match(/(\d+)$/);
+          if (m) {
+            const n = parseInt(m[1], 10);
+            if (!isNaN(n) && n > maxNum) maxNum = n;
+          }
+        });
+        ticketCounter = maxNum + 1;
+        const folioEl = document.getElementById('currentTicketFolio');
+        if (folioEl) folioEl.textContent = `VEN-0${ticketCounter}`;
+      } catch (e) {}
+    }
+
     // Inicialización al cargar la página
     window.addEventListener('DOMContentLoaded', () => {
+      syncTicketCounterFromHistory();
       loadHardwareConfig();
       checkCajaSession();
       loadCatalog();
