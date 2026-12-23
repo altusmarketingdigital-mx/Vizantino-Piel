@@ -17,6 +17,7 @@
 
   function ensureBrotherModal() {
     if (modalReady && document.getElementById('brotherLabelModal')) return;
+
     const html = `
     <div id="brotherLabelModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
       <div class="bg-[#1c1511] border border-[#c6a477]/50 rounded-2xl w-full max-w-2xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[93dvh] overflow-y-auto text-xs">
