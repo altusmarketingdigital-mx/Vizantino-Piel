@@ -3820,6 +3820,21 @@
               modules: { dashboard: false, crm: false, suppliers: false, inventory: true, workshop: false, sales: true, purchases: false, payments: false, billing: false, reports: false, users: false },
               buttons: { inv_new_product: true, inv_labels: true, inv_kardex: true, inv_export: true, erp_quick_sale: true, caja_charge: true, caja_hardware: true, caja_gift_ticket: true, caja_exchange_voucher: true }
             }
+          },
+          {
+            id: "u5",
+            name: "Mariana Márquez",
+            email: "mariana.marquez@vizantino.com",
+            password: "pandicornio23916",
+            role: "Ventas",
+            branch: "Independencia",
+            status: "Activo",
+            lastLogin: "Pendiente de primer ingreso",
+            permissions: {
+              platforms: { erp: false, caja: true },
+              modules: { dashboard: false, crm: false, suppliers: false, inventory: false, workshop: false, sales: true, purchases: false, payments: false, billing: false, reports: false, users: false },
+              buttons: { inv_new_product: false, inv_labels: false, inv_kardex: false, inv_export: false, erp_quick_sale: false, caja_charge: true, caja_hardware: true, caja_gift_ticket: true, caja_exchange_voucher: true }
+            }
           }
         ];
         try {
@@ -7454,6 +7469,21 @@
         alert(`Nuevo usuario ${name} registrado con éxito.`);
       }
 
+      try { localStorage.setItem('vizantino_erp_users_v1', JSON.stringify(erpState.users)); } catch (e) {}
+      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+        const savedUser = erpState.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+        if (savedUser) {
+          supabaseClient.from('erp_users').upsert({
+            full_name: savedUser.name,
+            email: savedUser.email.toLowerCase(),
+            password_hash: savedUser.password || 'Ventas2026!',
+            role_name: savedUser.role,
+            assigned_branch: savedUser.branch,
+            active: savedUser.status === 'Activo'
+          }, { onConflict: 'email' }).then(() => {}).catch(() => {});
+        }
+      }
+
       closeModal('userModal');
       renderUsers();
     }
@@ -8453,10 +8483,10 @@ function exportFinancialSummary() {
       }
     }
 
-    function handleERPLogin(event) {
+    async function handleERPLogin(event) {
       if (event) event.preventDefault();
       const email = document.getElementById('erpLoginEmail').value.trim().toLowerCase();
-      const pass = document.getElementById('erpLoginPassword').value;
+      const pass = document.getElementById('erpLoginPassword').value.trim();
       const errorBox = document.getElementById('erpLoginError');
       const errorMsg = document.getElementById('erpLoginErrorMsg');
       const submitBtn = document.getElementById('erpLoginSubmitBtn');
@@ -8520,6 +8550,26 @@ function exportFinancialSummary() {
             userFound = { name: match.name, email: match.email, role: match.role, branch: match.branch, permissions: match.permissions };
           }
         } catch (e) {}
+      }
+
+      // Respaldo en la nube (Supabase erp_users)
+      if (!userFound && typeof supabaseClient !== 'undefined' && supabaseClient) {
+        try {
+          const { data: cloudUser } = await supabaseClient
+            .from('erp_users')
+            .select('*')
+            .eq('email', email)
+            .eq('active', true)
+            .maybeSingle();
+          if (cloudUser && String(cloudUser.password_hash || '').trim() === pass) {
+            userFound = {
+              name: cloudUser.full_name || 'Usuario ERP',
+              email: cloudUser.email,
+              role: cloudUser.role_name || 'Ventas',
+              branch: cloudUser.assigned_branch || 'Independencia'
+            };
+          }
+        } catch (cloudErr) {}
       }
 
       if (!userFound) {

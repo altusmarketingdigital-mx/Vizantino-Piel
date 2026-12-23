@@ -1160,7 +1160,7 @@
   <!-- JAVASCRIPT DEL PUNTO DE VENTA EXCLUSIVO (POS) -->
   <script>
     // 0. Función global accesible inmediatamente para el botón de login
-    window.handleCajaLogin = function(e) {
+    window.handleCajaLogin = async function(e) {
       if (e) {
         if (typeof e.preventDefault === 'function') e.preventDefault();
         if (typeof e.stopPropagation === 'function') e.stopPropagation();
@@ -1195,6 +1195,9 @@
       } else if (email === 'julian.emiliano@vizantino.com' && pass === '8Lianju6') {
         valid = true;
         userName = 'Julian Emiliano';
+      } else if (email === 'mariana.marquez@vizantino.com' && pass === 'pandicornio23916') {
+        valid = true;
+        userName = 'Mariana Márquez';
       }
 
       try {
@@ -1217,6 +1220,22 @@
           userPermissions = found.permissions || null;
         }
       } catch (err) {}
+
+      // Respaldo en la nube (Supabase erp_users) para usuarios creados desde otra computadora
+      if (!valid && supabaseClient) {
+        try {
+          const { data: cloudUser } = await supabaseClient
+            .from('erp_users')
+            .select('*')
+            .eq('email', email)
+            .eq('active', true)
+            .maybeSingle();
+          if (cloudUser && cloudUser.password_hash === pass) {
+            valid = true;
+            userName = cloudUser.full_name || 'Vendedor';
+          }
+        } catch (cloudErr) {}
+      }
 
       if (valid) {
         if (errorBox) errorBox.classList.add('hidden');
