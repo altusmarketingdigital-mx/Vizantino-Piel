@@ -8590,6 +8590,20 @@ function exportFinancialSummary() {
         }
       }
       if (userFound) {
+        // Actualizar último acceso real en vizantino_erp_users_v1 y Supabase
+        try {
+          const nowStr = new Date().toLocaleDateString('es-MX') + ', ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+          const idx = (erpState.users || []).findIndex(u => String(u.email || '').toLowerCase() === String(userFound.email || '').toLowerCase());
+          if (idx !== -1) {
+            erpState.users[idx].lastLogin = nowStr;
+            localStorage.setItem('vizantino_erp_users_v1', JSON.stringify(erpState.users));
+            if (typeof renderUsers === 'function') renderUsers();
+          }
+          if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+            supabaseClient.from('erp_users').update({ last_login: new Date().toISOString() }).eq('email', String(userFound.email || '').toLowerCase()).then(() => {}).catch(() => {});
+          }
+        } catch (e) {}
+
         sessionStorage.setItem('vizantino_erp_session', JSON.stringify(userFound));
         const overlay = document.getElementById('erpLoginOverlay');
         if (overlay) overlay.classList.add('hidden');
@@ -8681,6 +8695,48 @@ function exportFinancialSummary() {
       }
     }
 
+    async function loadErpUsersFromSupabase() {
+      if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient.from('erp_users').select('*');
+        if (error || !Array.isArray(data) || data.length === 0) return;
+
+        let changed = false;
+        data.forEach(cloudU => {
+          const email = String(cloudU.email || '').toLowerCase();
+          if (!email) return;
+          const formattedLogin = cloudU.last_login
+            ? (new Date(cloudU.last_login).toLocaleDateString('es-MX') + ', ' + new Date(cloudU.last_login).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }))
+            : null;
+
+          const idx = (erpState.users || []).findIndex(u => String(u.email || '').toLowerCase() === email);
+          if (idx !== -1) {
+            if (formattedLogin && erpState.users[idx].lastLogin !== formattedLogin) {
+              erpState.users[idx].lastLogin = formattedLogin;
+              changed = true;
+            }
+          } else {
+            erpState.users.push({
+              id: 'u' + (erpState.users.length + 1),
+              name: cloudU.full_name || email,
+              email,
+              password: cloudU.password_hash || 'Ventas2026!',
+              role: cloudU.role_name || 'Ventas',
+              branch: cloudU.assigned_branch || 'Independencia',
+              status: cloudU.active === false ? 'Inactivo' : 'Activo',
+              lastLogin: formattedLogin || 'Pendiente de primer ingreso'
+            });
+            changed = true;
+          }
+        });
+
+        if (changed) {
+          try { localStorage.setItem('vizantino_erp_users_v1', JSON.stringify(erpState.users)); } catch (e) {}
+          if (typeof renderUsers === 'function') renderUsers();
+        }
+      } catch (e) {}
+    }
+
     // ==========================================
     // INICIALIZACIÓN
     // ==========================================
@@ -8693,6 +8749,7 @@ function exportFinancialSummary() {
       loadProductsFromSupabase();
       loadCustomersFromSupabase();
       loadSuppliersFromSupabase();
+      loadErpUsersFromSupabase();
       renderSuppliers();
       renderInventory();
       renderSales();

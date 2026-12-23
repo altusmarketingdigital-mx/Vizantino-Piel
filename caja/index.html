@@ -1391,7 +1391,7 @@
           const found = erpUsers.find(u =>
             String(u.email || '').toLowerCase() === email &&
             u.status === 'Activo' &&
-            ((u.password && u.password === pass) || valid)
+            ((u.password && u.password === pass) || (u.pin && String(u.pin).trim() === pass) || valid)
           );
           if (found) {
             if (found.permissions && found.permissions.platforms && found.permissions.platforms.caja === false) {
@@ -1425,6 +1425,28 @@
       }
 
       if (valid) {
+        // Actualizar último acceso real del usuario en vizantino_erp_users_v1 y Supabase
+        try {
+          const nowStr = new Date().toLocaleDateString('es-MX') + ', ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+          const list = JSON.parse(localStorage.getItem('vizantino_erp_users_v1') || '[]');
+          const idx = list.findIndex(u => String(u.email || '').toLowerCase() === email);
+          if (idx !== -1) {
+            list[idx].lastLogin = nowStr;
+            localStorage.setItem('vizantino_erp_users_v1', JSON.stringify(list));
+          }
+          if (supabaseClient) {
+            supabaseClient.from('erp_users').upsert({
+              full_name: userName,
+              email: email,
+              password_hash: pass || 'PIN',
+              role_name: 'Ventas',
+              assigned_branch: branch,
+              active: true,
+              last_login: new Date().toISOString()
+            }, { onConflict: 'email' }).then(() => {}).catch(() => {});
+          }
+        } catch (e) {}
+
         if (errorBox) errorBox.classList.add('hidden');
         const sessionData = {
           email,
