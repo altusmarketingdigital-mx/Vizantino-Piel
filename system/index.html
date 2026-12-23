@@ -7337,6 +7337,8 @@
       document.getElementById('modalUserRole').value = 'Ventas';
       document.getElementById('modalUserBranch').value = 'Independencia';
       document.getElementById('modalUserStatus').value = 'Activo';
+      const pinEl = document.getElementById('modalUserPin');
+      if (pinEl) pinEl.value = '';
       setModalPermissionsUI(getDefaultPermissionsForRole('Ventas'));
       openModal('userModal');
     }
@@ -7417,6 +7419,8 @@
       document.getElementById('modalUserRole').value = user.role;
       document.getElementById('modalUserBranch').value = user.branch;
       document.getElementById('modalUserStatus').value = user.status;
+      const pinEl = document.getElementById('modalUserPin');
+      if (pinEl) pinEl.value = user.pin || '';
       setModalPermissionsUI(user.permissions || getDefaultPermissionsForRole(user.role));
 
       openModal('userModal');
@@ -7429,9 +7433,14 @@
       const branch = document.getElementById('modalUserBranch').value;
       const status = document.getElementById('modalUserStatus').value;
       const pass = document.getElementById('modalUserPassword').value;
+      const pin = (document.getElementById('modalUserPin')?.value || '').replace(/\D/g, '').slice(0, 4);
 
       if (!name || !email) {
         alert('Por favor completa el nombre y el correo electrónico.');
+        return;
+      }
+      if (pin && pin.length !== 4) {
+        alert('El PIN rápido de caja debe tener exactamente 4 dígitos numéricos.');
         return;
       }
 
@@ -7444,6 +7453,7 @@
         erpState.users[existingIndex].branch = branch;
         erpState.users[existingIndex].status = status;
         erpState.users[existingIndex].permissions = permissions;
+        if (pin) erpState.users[existingIndex].pin = pin;
         if (pass && pass.trim()) {
           erpState.users[existingIndex].password = pass.trim();
         }
@@ -7457,6 +7467,7 @@
           name: name,
           email: email.toLowerCase(),
           password: (pass && pass.trim()) ? pass.trim() : 'Ventas2026!',
+          pin: pin || String(1000 + Math.floor(Math.random() * 8999)),
           role: role,
           branch: branch,
           status: status,
@@ -8749,12 +8760,20 @@ function exportFinancialSummary() {
             </select>
           </div>
         </div>
-        <div>
-          <label class="text-brandBeige uppercase tracking-wider text-[10px] block mb-1">Estado de la Cuenta</label>
-          <select id="modalUserStatus" class="w-full bg-brandDark border border-brandBorder text-white rounded-lg px-3 py-2.5 outline-none focus:border-brandGold">
-            <option value="Activo">Activo (Acceso Permitido)</option>
-            <option value="Inactivo">Inactivo / Desactivado</option>
-          </select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-brandBeige uppercase tracking-wider text-[10px] block mb-1">Estado de la Cuenta</label>
+            <select id="modalUserStatus" class="w-full bg-brandDark border border-brandBorder text-white rounded-lg px-3 py-2.5 outline-none focus:border-brandGold">
+              <option value="Activo">Activo (Acceso Permitido)</option>
+              <option value="Inactivo">Inactivo / Desactivado</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-brandGold uppercase tracking-wider text-[10px] block mb-1 font-bold">PIN Rápido de Caja (4 dígitos)</label>
+            <input type="text" id="modalUserPin" maxlength="4" inputmode="numeric" placeholder="Ej. 4444"
+                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)"
+                   class="w-full bg-brandDark border border-brandGold/40 text-brandGold font-mono tracking-[0.35em] rounded-lg px-3.5 py-2.5 outline-none focus:border-brandGold">
+          </div>
         </div>
 
         <!-- MATRIZ DE PERMISOS POR PLATAFORMA, MÓDULO Y BOTÓN -->
