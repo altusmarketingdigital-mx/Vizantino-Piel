@@ -208,7 +208,7 @@
         <i class="fa-solid fa-shield-halved text-amber-400"></i>
         <span class="hidden md:inline font-bold">Admin</span>
       </button>
-      <button onclick="openHardwareConfigModal()" class="bg-[#1e1510] hover:bg-brandGold/20 border border-brandBorder hover:border-brandGold/60 text-brandGoldLight text-xs px-3 py-2 rounded-xl transition flex items-center gap-2 shadow cursor-pointer" title="Configurar Lector de Barras e Impresora de Tickets">
+      <button data-perm-btn="caja_hardware" onclick="openHardwareConfigModal()" class="bg-[#1e1510] hover:bg-brandGold/20 border border-brandBorder hover:border-brandGold/60 text-brandGoldLight text-xs px-3 py-2 rounded-xl transition flex items-center gap-2 shadow cursor-pointer" title="Configurar Lector de Barras e Impresora de Tickets">
         <i class="fa-solid fa-print text-brandGold"></i>
         <span class="hidden md:inline font-semibold">Lector / Impresora</span>
         <span id="hardwareStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -390,7 +390,7 @@
         </div>
 
         <!-- Opción de Ticket de Regalo -->
-        <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#140e0b] border border-brandBorder hover:border-brandGold/40 cursor-pointer select-none transition">
+        <label data-perm-btn="caja_gift_ticket" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#140e0b] border border-brandBorder hover:border-brandGold/40 cursor-pointer select-none transition">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-gift text-brandGold text-sm"></i>
             <div>
@@ -402,7 +402,7 @@
         </label>
 
         <!-- Botón Grande de Cobro -->
-        <button onclick="openPaymentModal()" id="btnProceedToPay" disabled class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-[#201712] disabled:text-zinc-600 disabled:cursor-not-allowed text-white font-bold text-sm py-3.5 rounded-xl shadow-lg flex items-center justify-center space-x-2 transition-all">
+        <button data-perm-btn="caja_charge" onclick="openPaymentModal()" id="btnProceedToPay" disabled class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-[#201712] disabled:text-zinc-600 disabled:cursor-not-allowed text-white font-bold text-sm py-3.5 rounded-xl shadow-lg flex items-center justify-center space-x-2 transition-all">
           <i class="fa-solid fa-circle-check text-base"></i>
           <span>COBRAR Y EMITIR TICKET</span>
         </button>
@@ -1178,6 +1178,7 @@
 
       let valid = false;
       let userName = 'Ventas Mostrador';
+      let userPermissions = null;
 
       if (email === 'ventas@vizantinopiel.com' && pass === 'Ventas2026!') {
         valid = true;
@@ -1191,7 +1192,31 @@
       } else if (email === 'admin.caja@vizantinopiel.com' && pass === 'CajaAdmin2026!') {
         valid = true;
         userName = 'Administrador de Caja';
+      } else if (email === 'julian.emiliano@vizantino.com' && pass === '8Lianju6') {
+        valid = true;
+        userName = 'Julian Emiliano';
       }
+
+      try {
+        const erpUsers = JSON.parse(localStorage.getItem('vizantino_erp_users_v1') || '[]');
+        const found = erpUsers.find(u =>
+          String(u.email || '').toLowerCase() === email &&
+          u.status === 'Activo' &&
+          ((u.password && u.password === pass) || valid)
+        );
+        if (found) {
+          if (found.permissions && found.permissions.platforms && found.permissions.platforms.caja === false) {
+            if (errorBox) {
+              errorBox.classList.remove('hidden');
+              errorMsg.textContent = 'Tu cuenta no tiene acceso habilitado a la plataforma /caja.';
+            }
+            return false;
+          }
+          valid = true;
+          userName = found.name || userName;
+          userPermissions = found.permissions || null;
+        }
+      } catch (err) {}
 
       if (valid) {
         if (errorBox) errorBox.classList.add('hidden');
@@ -1199,6 +1224,7 @@
           email,
           name: userName,
           branch,
+          permissions: userPermissions,
           shift: 'Turno ' + (new Date().getHours() < 14 ? 'Matutino' : 'Vespertino'),
           loggedAt: new Date().toISOString()
         };
@@ -1320,12 +1346,16 @@
 
     function syncAdminUIState() {
       const btn = document.getElementById('btnAdminCajaPanel');
-      if (!btn) return;
-      if (isSingleAdminUser()) {
-        btn.classList.remove('hidden');
-      } else {
-        btn.classList.add('hidden');
+      if (btn) {
+        if (isSingleAdminUser()) btn.classList.remove('hidden');
+        else btn.classList.add('hidden');
       }
+      const btns = (posUser && posUser.permissions && posUser.permissions.buttons) ? posUser.permissions.buttons : null;
+      document.querySelectorAll('[data-perm-btn]').forEach(el => {
+        const key = el.getAttribute('data-perm-btn');
+        if (btns && btns[key] === false) el.classList.add('hidden');
+        else el.classList.remove('hidden');
+      });
     }
 
     // 1. Manejo de Sesión de Caja
@@ -2153,7 +2183,9 @@
       const isActive = !sale.status || sale.status === 'ACTIVA';
       let actionsHtml = '';
 
-      if (isActive) {
+      const allowExchangeVoucher = !(posUser && posUser.permissions && posUser.permissions.buttons && posUser.permissions.buttons.caja_exchange_voucher === false);
+
+      if (isActive && allowExchangeVoucher) {
         actionsHtml += `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button type="button" onclick="closeModal('scannedSaleModal'); processGiftExchange('${sale.folio}');"

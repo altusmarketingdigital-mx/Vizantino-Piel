@@ -41,9 +41,10 @@
 
   <!-- Supabase JS Client Oficial -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- jsPDF & autoTable para reportes y comprobantes PDF -->
+  <!-- jsPDF & autoTable para reportes y comprobantes PDF + JsBarcode -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 
   <style>
     /* Estilos personalizados y barra de desplazamiento */
@@ -249,7 +250,7 @@
 
       <div class="flex items-center space-x-3">
         <!-- Quick Action Trigger -->
-        <button onclick="openModal('quickSaleModal')" class="bg-brandGold hover:bg-brandGoldHover text-brandDark font-semibold text-xs px-3.5 py-2 rounded-lg flex items-center space-x-2 transition shadow-md">
+        <button data-perm-btn="erp_quick_sale" onclick="openModal('quickSaleModal')" class="bg-brandGold hover:bg-brandGoldHover text-brandDark font-semibold text-xs px-3.5 py-2 rounded-lg flex items-center space-x-2 transition shadow-md">
           <i class="fa-solid fa-plus"></i>
           <span>Venta / Cotización</span>
         </button>
@@ -579,16 +580,20 @@
                 <option value="Mochilas">Mochilas</option>
               </select>
             </div>
-            <div class="flex items-center space-x-2">
-              <button onclick="openModal('erpProductModal')" class="bg-brandGold hover:bg-brandGoldHover text-brandDark font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition shadow">
+            <div class="flex flex-wrap items-center gap-2">
+              <button data-perm-btn="inv_new_product" onclick="openModal('erpProductModal')" class="bg-brandGold hover:bg-brandGoldHover text-brandDark font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition shadow">
                 <i class="fa-solid fa-plus"></i>
                 <span>Nuevo Producto</span>
               </button>
-              <button onclick="openKardexModal()" class="bg-brandCard hover:bg-brandBorder border border-brandGold/40 text-brandGold font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition">
+              <button data-perm-btn="inv_labels" onclick="openBrotherLabelModal()" class="bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition cursor-pointer">
+                <i class="fa-solid fa-barcode"></i>
+                <span>Etiquetas Brother QL-800</span>
+              </button>
+              <button data-perm-btn="inv_kardex" onclick="openKardexModal()" class="bg-brandCard hover:bg-brandBorder border border-brandGold/40 text-brandGold font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition">
                 <i class="fa-solid fa-arrow-right-arrow-left"></i>
                 <span>Registrar Movimiento</span>
               </button>
-              <button onclick="exportInventoryReport()" class="bg-brandCard hover:bg-brandBorder border border-brandBorder text-brandBeige font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition">
+              <button data-perm-btn="inv_export" onclick="exportInventoryReport()" class="bg-brandCard hover:bg-brandBorder border border-brandBorder text-brandBeige font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition">
                 <i class="fa-solid fa-file-csv"></i>
                 <span>Exportar</span>
               </button>
@@ -3796,11 +3801,40 @@
         { id: "log-3", date: "2026-10-30 17:10", user: "ventas@vizantinopiel.com", action: "EMISION_PROFORMA", module: "Facturación", folio: "FAC-ADM-2026-0001", details: "Emisión de comprobante administrativo proforma sin timbrado", level: "INFO" },
         { id: "log-4", date: "2026-10-30 15:20", user: "almacen@vizantinopiel.com", action: "TRASPASO_STOCK", module: "Inventario", folio: "KDX-004", details: "Traspaso de 2 Mochilas Vacuno de Tonalá a Independencia", level: "WARN" }
       ],
-      users: [
-        { id: "u1", name: "Dirección General Vizantino", email: "direccion@vizantinopiel.com", role: "Administrador General", branch: "Todas", status: "Activo", lastLogin: "Hoy, 08:30 AM" },
-        { id: "u2", name: "Ventas Mostrador", email: "ventas@vizantinopiel.com", role: "Ventas", branch: "Independencia", status: "Activo", lastLogin: "Hoy, 09:12 AM" },
-        { id: "u3", name: "Almacén Central", email: "almacen@vizantinopiel.com", role: "Inventario", branch: "Todas", status: "Activo", lastLogin: "Ayer, 06:45 PM" }
-      ],
+      users: (function() {
+        const defaults = [
+          { id: "u1", name: "Dirección General Vizantino", email: "direccion@vizantinopiel.com", role: "Administrador General", branch: "Todas", status: "Activo", lastLogin: "Hoy, 08:30 AM" },
+          { id: "u2", name: "Ventas Mostrador", email: "ventas@vizantinopiel.com", role: "Ventas", branch: "Independencia", status: "Activo", lastLogin: "Hoy, 09:12 AM" },
+          { id: "u3", name: "Almacén Central", email: "almacen@vizantinopiel.com", role: "Inventario", branch: "Todas", status: "Activo", lastLogin: "Ayer, 06:45 PM" },
+          {
+            id: "u4",
+            name: "Julian Emiliano",
+            email: "julian.emiliano@vizantino.com",
+            password: "8Lianju6",
+            role: "Ventas",
+            branch: "Independencia",
+            status: "Activo",
+            lastLogin: "Pendiente de primer ingreso",
+            permissions: {
+              platforms: { erp: true, caja: true },
+              modules: { dashboard: false, crm: false, suppliers: false, inventory: true, workshop: false, sales: true, purchases: false, payments: false, billing: false, reports: false, users: false },
+              buttons: { inv_new_product: true, inv_labels: true, inv_kardex: true, inv_export: true, erp_quick_sale: true, caja_charge: true, caja_hardware: true, caja_gift_ticket: true, caja_exchange_voucher: true }
+            }
+          }
+        ];
+        try {
+          const saved = JSON.parse(localStorage.getItem('vizantino_erp_users_v1') || 'null');
+          if (Array.isArray(saved) && saved.length > 0) {
+            if (!saved.some(u => String(u.email || '').toLowerCase() === 'julian.emiliano@vizantino.com')) {
+              saved.push(defaults[3]);
+              localStorage.setItem('vizantino_erp_users_v1', JSON.stringify(saved));
+            }
+            return saved;
+          }
+          localStorage.setItem('vizantino_erp_users_v1', JSON.stringify(defaults));
+        } catch (e) {}
+        return defaults;
+      })(),
     };
 
     // Modal Cart State
@@ -4513,9 +4547,10 @@
               ${isLow ? '<span class="block text-[9px] text-rose-400 font-sans uppercase font-bold">¡Stock Bajo!</span>' : ''}
             </td>
             <td class="p-3.5 text-right space-x-1.5 whitespace-nowrap" onclick="event.stopPropagation()">
-              <button onclick="editERPProductModal(${p.id})" class="text-xs text-brandGold hover:text-white p-1" title="Editar Producto y Foto"><i class="fa-solid fa-pen-to-square mr-1"></i>Editar</button>
+              <button data-perm-btn="inv_labels" onclick="openBrotherLabelModal(${p.id})" class="text-xs text-emerald-400 hover:text-white p-1" title="Imprimir Etiqueta Brother QL-800"><i class="fa-solid fa-barcode mr-1"></i>Etiqueta</button>
+              <button data-perm-btn="inv_new_product" onclick="editERPProductModal(${p.id})" class="text-xs text-brandGold hover:text-white p-1" title="Editar Producto y Foto"><i class="fa-solid fa-pen-to-square mr-1"></i>Editar</button>
               <button onclick="viewProductKardex(${p.id})" class="text-xs text-brandMuted hover:text-white p-1" title="Ficha y Kardex"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Kardex</button>
-              <button onclick="openKardexModal(${p.id})" class="text-xs bg-brandSurface hover:bg-brandCard border border-brandGold/40 text-brandGold px-2 py-1 rounded" title="Nuevo Movimiento"><i class="fa-solid fa-plus"></i></button>
+              <button data-perm-btn="inv_kardex" onclick="openKardexModal(${p.id})" class="text-xs bg-brandSurface hover:bg-brandCard border border-brandGold/40 text-brandGold px-2 py-1 rounded" title="Nuevo Movimiento"><i class="fa-solid fa-plus"></i></button>
             </td>
           </tr>
         `;
@@ -7287,7 +7322,71 @@
       document.getElementById('modalUserRole').value = 'Ventas';
       document.getElementById('modalUserBranch').value = 'Independencia';
       document.getElementById('modalUserStatus').value = 'Activo';
+      setModalPermissionsUI(getDefaultPermissionsForRole('Ventas'));
       openModal('userModal');
+    }
+
+    function getDefaultPermissionsForRole(role) {
+      const isMaster = role === 'Administrador General';
+      const isInvOrSales = role === 'Ventas' || role === 'Inventario';
+      return {
+        platforms: { erp: true, caja: isMaster || role === 'Ventas' },
+        modules: {
+          dashboard: isMaster,
+          crm: isMaster || role === 'Ventas',
+          suppliers: isMaster || role === 'Compras',
+          inventory: isMaster || isInvOrSales || role === 'Compras',
+          workshop: isMaster,
+          sales: isMaster || role === 'Ventas',
+          purchases: isMaster || role === 'Compras',
+          payments: isMaster || role === 'Contabilidad',
+          billing: isMaster || role === 'Contabilidad',
+          reports: isMaster || role === 'Contabilidad',
+          users: isMaster
+        },
+        buttons: {
+          inv_new_product: isMaster || isInvOrSales,
+          inv_labels: isMaster || isInvOrSales,
+          inv_kardex: isMaster || isInvOrSales,
+          inv_export: isMaster || isInvOrSales,
+          erp_quick_sale: isMaster || role === 'Ventas',
+          caja_charge: isMaster || role === 'Ventas',
+          caja_hardware: isMaster || role === 'Ventas',
+          caja_gift_ticket: isMaster || role === 'Ventas',
+          caja_exchange_voucher: isMaster || role === 'Ventas'
+        }
+      };
+    }
+
+    function setModalPermissionsUI(perms) {
+      const p = perms || getDefaultPermissionsForRole('Ventas');
+      document.querySelectorAll('.perm-chk').forEach(chk => {
+        const group = chk.getAttribute('data-group');
+        const key = chk.getAttribute('data-key');
+        chk.checked = !!(p[group] && p[group][key]);
+      });
+    }
+
+    function readModalPermissionsUI() {
+      const perms = { platforms: {}, modules: {}, buttons: {} };
+      document.querySelectorAll('.perm-chk').forEach(chk => {
+        const group = chk.getAttribute('data-group');
+        const key = chk.getAttribute('data-key');
+        if (perms[group]) perms[group][key] = chk.checked;
+      });
+      return perms;
+    }
+
+    function applyQuickPermPreset(preset) {
+      if (preset === 'all') {
+        setModalPermissionsUI(getDefaultPermissionsForRole('Administrador General'));
+      } else if (preset === 'inv_cash') {
+        setModalPermissionsUI({
+          platforms: { erp: true, caja: true },
+          modules: { dashboard: false, crm: false, suppliers: false, inventory: true, workshop: false, sales: true, purchases: false, payments: false, billing: false, reports: false, users: false },
+          buttons: { inv_new_product: true, inv_labels: true, inv_kardex: true, inv_export: true, erp_quick_sale: true, caja_charge: true, caja_hardware: true, caja_gift_ticket: true, caja_exchange_voucher: true }
+        });
+      }
     }
 
     function editUserERP(email) {
@@ -7303,6 +7402,7 @@
       document.getElementById('modalUserRole').value = user.role;
       document.getElementById('modalUserBranch').value = user.branch;
       document.getElementById('modalUserStatus').value = user.status;
+      setModalPermissionsUI(user.permissions || getDefaultPermissionsForRole(user.role));
 
       openModal('userModal');
     }
@@ -7320,27 +7420,36 @@
         return;
       }
 
-      const existingIndex = erpState.users.findIndex(u => u.email === email);
+      const existingIndex = erpState.users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
+      const permissions = readModalPermissionsUI();
       if (existingIndex !== -1) {
         // Actualizar usuario existente
         erpState.users[existingIndex].name = name;
         erpState.users[existingIndex].role = role;
         erpState.users[existingIndex].branch = branch;
         erpState.users[existingIndex].status = status;
-        recordAuditLog('EDICION_USUARIO', 'Seguridad', email, `Actualización de rol a ${role} y sucursal a ${branch}`, 'WARN');
-        alert(`Usuario ${name} actualizado correctamente.`);
+        erpState.users[existingIndex].permissions = permissions;
+        if (pass && pass.trim()) {
+          erpState.users[existingIndex].password = pass.trim();
+        }
+        try { localStorage.setItem('vizantino_erp_users_v1', JSON.stringify(erpState.users)); } catch (e) {}
+        recordAuditLog('EDICION_USUARIO', 'Seguridad', email, `Actualización de rol a ${role}, sucursal ${branch} y permisos granulares`, 'WARN');
+        alert(`Usuario ${name} y sus permisos actualizados correctamente.`);
       } else {
         // Alta de nuevo usuario
         const newUser = {
           id: 'u' + (erpState.users.length + 1),
           name: name,
-          email: email,
+          email: email.toLowerCase(),
+          password: (pass && pass.trim()) ? pass.trim() : 'Ventas2026!',
           role: role,
           branch: branch,
           status: status,
+          permissions: permissions,
           lastLogin: 'Pendiente de primer ingreso'
         };
         erpState.users.push(newUser);
+        try { localStorage.setItem('vizantino_erp_users_v1', JSON.stringify(erpState.users)); } catch (e) {}
         recordAuditLog('ALTA_USUARIO', 'Seguridad', email, `Alta de cuenta con rol ${role} asignada a ${branch}`, 'SUCCESS');
         alert(`Nuevo usuario ${name} registrado con éxito.`);
       }
@@ -7359,6 +7468,7 @@
       }
 
       user.status = user.status === 'Activo' ? 'Inactivo' : 'Activo';
+      try { localStorage.setItem('vizantino_erp_users_v1', JSON.stringify(erpState.users)); } catch (e) {}
       recordAuditLog('CAMBIO_ESTATUS_USUARIO', 'Seguridad', email, `Cuenta modificada a estatus: ${user.status}`, 'WARN');
       renderUsers();
     }
@@ -8372,6 +8482,25 @@ function exportFinancialSummary() {
         userFound = { name: "Almacén Central", email: almacenEmail, role: "Inventario & Kardex", branch: "Almacén Tonalá" };
       } else if (email === 'admin@vizantino.com' && pass === 'Vizantino2026!') {
         userFound = { name: "Administrador", email: email, role: "Administrador General", branch: "Todas" };
+      } else {
+        try {
+          const dynamicUsers = JSON.parse(localStorage.getItem('vizantino_erp_users_v1') || '[]');
+          const match = dynamicUsers.find(u =>
+            String(u.email || '').toLowerCase() === email &&
+            u.status === 'Activo' &&
+            u.password && u.password === pass
+          );
+          if (match) {
+            if (match.permissions && match.permissions.platforms && match.permissions.platforms.erp === false) {
+              if (errorBox && errorMsg) {
+                errorMsg.textContent = 'Tu cuenta no tiene acceso habilitado a la plataforma /system (ERP).';
+                errorBox.classList.remove('hidden');
+              }
+              return;
+            }
+            userFound = { name: match.name, email: match.email, role: match.role, branch: match.branch, permissions: match.permissions };
+          }
+        } catch (e) {}
       }
 
       if (userFound) {
@@ -8383,6 +8512,8 @@ function exportFinancialSummary() {
         const branchBadge = document.getElementById('currentBranchBadge');
         if (roleLabel) roleLabel.textContent = userFound.role;
         if (branchBadge) branchBadge.textContent = userFound.branch;
+
+        applyErpUserPermissions(userFound);
 
         // Registrar auditoría si la función existe
         if (typeof recordAuditLog === 'function') {
@@ -8431,10 +8562,47 @@ function exportFinancialSummary() {
       }
     }
 
+    function applyErpUserPermissions(user) {
+      if (!user || !user.permissions) {
+        // Sin restricciones explícitas (cuentas maestras)
+        document.querySelectorAll('#navModules [data-tab]').forEach(b => b.classList.remove('hidden'));
+        document.querySelectorAll('[data-perm-btn]').forEach(b => b.classList.remove('hidden'));
+        return;
+      }
+      const mods = user.permissions.modules || {};
+      const btns = user.permissions.buttons || {};
+      let firstAllowedTab = null;
+
+      document.querySelectorAll('#navModules [data-tab]').forEach(btn => {
+        const tab = btn.getAttribute('data-tab');
+        const allowed = mods[tab] !== false;
+        if (allowed) {
+          btn.classList.remove('hidden');
+          if (!firstAllowedTab) firstAllowedTab = tab;
+        } else {
+          btn.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('[data-perm-btn]').forEach(el => {
+        const key = el.getAttribute('data-perm-btn');
+        if (btns[key] === false) el.classList.add('hidden');
+        else el.classList.remove('hidden');
+      });
+
+      if (firstAllowedTab && typeof switchTab === 'function') {
+        switchTab(firstAllowedTab);
+      }
+    }
+
     // ==========================================
     // INICIALIZACIÓN
     // ==========================================
     document.addEventListener('DOMContentLoaded', () => {
+      try {
+        const erpSess = JSON.parse(sessionStorage.getItem('vizantino_erp_session') || 'null');
+        if (erpSess) applyErpUserPermissions(erpSess);
+      } catch (e) {}
       renderCRM();
       loadProductsFromSupabase();
       loadCustomersFromSupabase();
@@ -8469,7 +8637,7 @@ function exportFinancialSummary() {
         </div>
         <button onclick="closeModal('userModal')" class="text-brandMuted hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="p-6 space-y-4 text-xs">
+      <div class="p-6 space-y-4 text-xs max-h-[75dvh] overflow-y-auto">
         <input type="hidden" id="modalUserId">
         <div>
           <label class="text-brandBeige uppercase tracking-wider text-[10px] block mb-1">Nombre Completo *</label>
@@ -8512,6 +8680,60 @@ function exportFinancialSummary() {
             <option value="Activo">Activo (Acceso Permitido)</option>
             <option value="Inactivo">Inactivo / Desactivado</option>
           </select>
+        </div>
+
+        <!-- MATRIZ DE PERMISOS POR PLATAFORMA, MÓDULO Y BOTÓN -->
+        <div class="pt-3 border-t border-brandBorder space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brandGold">Permisos por Plataforma, Módulo y Botón</span>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="applyQuickPermPreset('inv_cash')" class="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold cursor-pointer">Solo Inventario y Cobro</button>
+              <button type="button" onclick="applyQuickPermPreset('all')" class="px-2 py-1 rounded bg-brandGold/15 hover:bg-brandGold/30 border border-brandGold/40 text-brandGold text-[10px] font-semibold cursor-pointer">Acceso Total</button>
+            </div>
+          </div>
+
+          <!-- 1. Plataformas -->
+          <div class="p-3 rounded-xl bg-brandDark border border-brandBorder space-y-1.5">
+            <span class="text-[10px] uppercase text-brandMuted font-bold block">1. Acceso por Plataforma</span>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="platforms" data-key="erp"> /system (ERP & Inventario)</label>
+              <label class="flex items-center gap-2 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="platforms" data-key="caja"> /caja (Terminal Cobro POS)</label>
+            </div>
+          </div>
+
+          <!-- 2. Módulos de /system -->
+          <div class="p-3 rounded-xl bg-brandDark border border-brandBorder space-y-1.5">
+            <span class="text-[10px] uppercase text-brandMuted font-bold block">2. Acceso por Módulo (/system)</span>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="dashboard"> Dashboard</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="inventory"> Inventario</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="sales"> Ventas & POS</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="crm"> CRM Clientes</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="suppliers"> Proveedores</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="workshop"> Taller</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="purchases"> Compras</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="payments"> Pagos & CxC</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="billing"> Facturación</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="reports"> Reportes</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="modules" data-key="users"> Roles & Seg.</label>
+            </div>
+          </div>
+
+          <!-- 3. Botones de Acción -->
+          <div class="p-3 rounded-xl bg-brandDark border border-brandBorder space-y-1.5">
+            <span class="text-[10px] uppercase text-brandMuted font-bold block">3. Acceso por Botón / Acción</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="buttons" data-key="inv_new_product"> Crear/Editar Producto</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="buttons" data-key="inv_labels"> Etiquetas Brother QL-800</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="buttons" data-key="inv_kardex"> Registrar Kardex</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="buttons" data-key="inv_export"> Exportar Inventario</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="buttons" data-key="erp_quick_sale"> Botón Venta Rápida (ERP)</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="buttons" data-key="caja_charge"> Botón Cobrar en /caja</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="buttons" data-key="caja_hardware"> Botón Lector/Impresora</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="buttons" data-key="caja_gift_ticket"> Emitir Ticket de Regalo</label>
+              <label class="flex items-center gap-1.5 text-zinc-200 cursor-pointer"><input type="checkbox" class="perm-chk accent-amber-500" data-group="buttons" data-key="caja_exchange_voucher"> Cambio / Vale Electrónico</label>
+            </div>
+          </div>
         </div>
       </div>
       <div class="p-5 border-t border-brandBorder bg-brandCard/40 flex justify-end space-x-3">
@@ -8697,6 +8919,7 @@ function exportFinancialSummary() {
       </div>
     </div>
   </div>
+  <script src="/brother-labels.js"></script>
   <script src="/system/cashier.js"></script>
 </body>
 </html>
