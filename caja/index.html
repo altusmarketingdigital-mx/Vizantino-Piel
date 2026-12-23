@@ -638,19 +638,41 @@
           <div>
             <label class="block text-[10px] uppercase text-brandMuted mb-1">Modo de impresión al cobrar</label>
             <select id="cfgPrinterMode" class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
-              <option value="thermal_print">Impresora Térmica Directa (Navegador)</option>
+              <option value="thermal_print">Impresora del Sistema (Windows / Mac)</option>
+              <option value="usb_serial">Térmica Directa USB / Serial (ESC/POS)</option>
               <option value="pdf">Descargar PDF Térmico</option>
               <option value="both">Ambos (Imprimir + Descargar PDF)</option>
               <option value="none">No imprimir automáticamente</option>
             </select>
           </div>
 
+          <!-- Detección y Vinculación de Impresora -->
+          <div class="p-2.5 rounded-lg bg-[#0d0907] border border-brandBorder/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] uppercase text-brandGold font-bold">Detectar Impresoras</span>
+              <span id="cfgPrinterDetectedStatus" class="text-[10px] text-zinc-400">Driver del sistema</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <button type="button" onclick="printTestTicket()"
+                      class="py-1.5 px-2.5 rounded-lg bg-brandGold/15 hover:bg-brandGold/30 border border-brandGold/40 text-brandGoldLight text-[11px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-desktop"></i> Elegir en Windows/Mac
+              </button>
+              <button type="button" onclick="connectDirectSerialPrinter()"
+                      class="py-1.5 px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fa-brands fa-usb"></i> Detectar Puerto USB
+              </button>
+            </div>
+            <p class="text-[10px] text-brandMuted leading-snug">
+              Por seguridad del navegador, las impresoras instaladas en tu PC se muestran al abrir el diálogo del sistema (<b>Elegir en Windows/Mac</b>) o conectando el puerto COM/USB en Chrome/Edge.
+            </p>
+          </div>
+
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-[10px] uppercase text-brandMuted mb-1">Ancho de papel</label>
               <select id="cfgPaperWidth" class="w-full bg-[#0d0907] border border-brandBorder text-white rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
+                <option value="58" selected>58 mm (Térmica Mini)</option>
                 <option value="80">80 mm (Estándar)</option>
-                <option value="58">58 mm (Mini / Portátil)</option>
               </select>
             </div>
             <div>
@@ -1832,7 +1854,7 @@
       scannerSuffix: 'Enter',
       scannerMaxDelay: 65,
       printerMode: 'thermal_print', // 'thermal_print' | 'pdf' | 'both' | 'none'
-      paperWidth: 80, // 80 o 58
+      paperWidth: 58, // 58 o 80
       printerCopies: 1,
       ticketHeader: 'Sucursal Tlaquepaque Centro',
       ticketFooter: '¡Gracias por su compra!'
@@ -2039,11 +2061,111 @@
       });
     })();
 
+    let serialPrinterPort = null;
+
+    async function connectDirectSerialPrinter() {
+      if (!('serial' in navigator)) {
+        await vpAlert(
+          'Tu navegador actual no soporta detección directa de puertos USB/Serial.\n\nUsa Google Chrome o Microsoft Edge en computadora, o selecciona "Elegir en Windows/Mac" para usar el driver instalado en tu equipo.',
+          'Navegador no compatible con Web Serial'
+        );
+        return;
+      }
+      try {
+        serialPrinterPort = await navigator.serial.requestPort();
+        await serialPrinterPort.open({ baudRate: 9600 });
+        const statusEl = document.getElementById('cfgPrinterDetectedStatus');
+        if (statusEl) {
+          statusEl.textContent = '✓ Puerto USB vinculado';
+          statusEl.className = 'text-[10px] text-emerald-400 font-bold';
+        }
+        const modeEl = document.getElementById('cfgPrinterMode');
+        if (modeEl) modeEl.value = 'usb_serial';
+        showCajaToast('Impresora USB/Serial detectada y vinculada', 'success');
+      } catch (err) {
+        if (err && err.name !== 'NotFoundError') {
+          showCajaToast('No se pudo abrir el puerto de la impresora: ' + err.message, 'error');
+        }
+      }
+    }
+
+    async function printViaEscPosSerial(folio, customer, total, method, items, includeGiftTicket = false) {
+      if (!serialPrinterPort || !serialPrinterPort.writable) {
+        return false;
+      }
+      try {
+        const writer = serialPrinterPort.writable.getWriter();
+        const encoder = new TextEncoder();
+        const branchText = hardwareConfig.ticketHeader || (posUser ? `Sucursal ${posUser.branch}` : 'Sucursal Independencia');
+        const addressText = getStoreAddressForBranch(branchText);
+        const phonesText = hardwareConfig.ticketPhones || '33 2908 9920';
+        const footerText = hardwareConfig.ticketFooter || '¡Gracias por su compra!';
+
+        let text =
+          '\x1B\x40' + // Init ESC/POS
+          '\x1B\x61\x01' + // Center
+          'VIZANTINO PIEL\n' +
+          `${branchText}\n` +
+          `${addressText}\n` +
+          `Tel/WA: ${phonesText}\n` +
+          'www.vizantinopiel.com\n' +
+          '--------------------------------\n' +
+          '\x1B\x61\x00' + // Left
+          `Folio: ${folio}\n` +
+          `Fecha: ${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}\n` +
+          `Tipo: ${customer}\n` +
+          '--------------------------------\n';
+
+        items.forEach(i => {
+          text += `${i.qty}x ${String(i.name || '').substring(0, 20)}  $${(i.price * i.qty).toFixed(2)}\n`;
+        });
+
+        text +=
+          '--------------------------------\n' +
+          `TOTAL: $${total.toFixed(2)} MXN\n` +
+          `Metodo: ${method}\n` +
+          '--------------------------------\n' +
+          '\x1B\x61\x01' +
+          `${footerText}\n\n\n\n` +
+          '\x1D\x56\x41\x10'; // Cut
+
+        if (includeGiftTicket) {
+          text +=
+            '\x1B\x40\x1B\x61\x01' +
+            'VIZANTINO PIEL\n' +
+            '*** TICKET DE REGALO ***\n' +
+            `${branchText}\n` +
+            `Folio Ref: ${folio}\n` +
+            '--------------------------------\n\x1B\x61\x00';
+          items.forEach(i => {
+            text += `${i.qty}x ${String(i.name || '').substring(0, 28)}\n`;
+          });
+          text +=
+            '--------------------------------\n' +
+            'Valido para cambio en sucursal (15 dias)\n\n\n\n\x1D\x56\x41\x10';
+        }
+
+        await writer.write(encoder.encode(text));
+        writer.releaseLock();
+        return true;
+      } catch (err) {
+        console.warn('Error imprimiendo por Web Serial:', err);
+        return false;
+      }
+    }
+
     function dispatchTicketPrint(folio, customer, total, method, itemsSnapshot, forceAutoPrint = false, includeGiftTicket = false) {
       const mode = hardwareConfig.printerMode || 'thermal_print';
       if (mode === 'none' && !forceAutoPrint) return;
       const items = Array.isArray(itemsSnapshot) && itemsSnapshot.length > 0 ? itemsSnapshot : cart;
       const copies = Number(hardwareConfig.printerCopies) || 1;
+
+      if (mode === 'usb_serial' && serialPrinterPort) {
+        printViaEscPosSerial(folio, customer, total, method, items, includeGiftTicket).then(ok => {
+          if (!ok) printThermalTicketHTML(folio, customer, total, method, items, copies, includeGiftTicket);
+        });
+        return;
+      }
 
       if (forceAutoPrint || mode === 'thermal_print' || mode === 'both') {
         printThermalTicketHTML(folio, customer, total, method, items, copies, includeGiftTicket);
@@ -2054,14 +2176,15 @@
     }
 
     function printThermalTicketHTML(folio, customer, total, method, items, copies = 1, includeGiftTicket = false) {
-      const widthMm = Number(hardwareConfig.paperWidth) || 80;
+      const widthMm = Number(hardwareConfig.paperWidth) || 58;
+      const printableMm = widthMm === 58 ? 46 : 70;
       const branchText = hardwareConfig.ticketHeader || (posUser ? `Sucursal ${posUser.branch}` : 'Sucursal Independencia');
       const addressText = getStoreAddressForBranch(branchText);
       const phonesText = hardwareConfig.ticketPhones || '33 2908 9920';
       const footerText = hardwareConfig.ticketFooter || '¡Gracias por su compra!';
       const logoUrl = new URL('../logo-gold.png', window.location.href).href;
 
-      let payDetailsHtml = `<div>Método: <b>${method}</b></div>`;
+      let payDetailsHtml = `<div>Método: ${method}</div>`;
       if (method === 'EFECTIVO') {
         const received = parseFloat(document.getElementById('cashReceivedInput')?.value) || total;
         const change = Math.max(0, received - total);
@@ -2073,42 +2196,42 @@
 
       const rowsHtml = items.map(item => `
         <tr>
-          <td style="padding:2px 0;">${item.qty}x ${String(item.name || '').substring(0, widthMm === 58 ? 18 : 26)}</td>
-          <td style="text-align:right;padding:2px 0;">$${(item.price * item.qty).toFixed(2)}</td>
+          <td style="padding:2px 2px 2px 0;word-break:break-word;vertical-align:top;">${item.qty}x ${String(item.name || '')}</td>
+          <td style="text-align:right;padding:2px 0;white-space:nowrap;vertical-align:top;">$${(item.price * item.qty).toFixed(2)}</td>
         </tr>`).join('');
 
       const singleTicketHtml = (copyIdx) => `
-        <div style="page-break-after:${copyIdx < copies - 1 ? 'always' : 'auto'};padding-bottom:6mm;">
-          <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:5px;">
-            <img src="${logoUrl}" alt="Vizantino Piel" style="max-height:36px;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%) brightness(0.35);" onerror="this.style.display='none'">
-            <div style="font-size:14px;font-weight:bold;letter-spacing:1px;">VIZANTINO PIEL</div>
-            <div style="font-size:10px;font-weight:bold;">${branchText}</div>
-            <div style="font-size:9px;">${addressText}</div>
-            <div style="font-size:9px;">Tel / WA: ${phonesText}</div>
-            <div style="font-size:9px;font-weight:bold;">www.vizantinopiel.com</div>
-            <div style="font-size:8.5px;margin-top:2px;">TICKET DE VENTA ${copies > 1 ? `(Copia ${copyIdx + 1}/${copies})` : ''}</div>
+        <div style="page-break-after:${copyIdx < copies - 1 ? 'always' : 'auto'};padding-bottom:4mm;">
+          <div style="text-align:center;border-bottom:1.5px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+            <img src="${logoUrl}" alt="Vizantino Piel" style="max-height:34px;margin:0 auto 3px auto;display:block;filter:grayscale(100%) contrast(400%) brightness(0.15);" onerror="this.style.display='none'">
+            <div style="font-size:13px;letter-spacing:0.8px;">VIZANTINO PIEL</div>
+            <div style="font-size:9.5px;">${branchText}</div>
+            <div style="font-size:8.5px;line-height:1.25;">${addressText}</div>
+            <div style="font-size:8.5px;">Tel / WA: ${phonesText}</div>
+            <div style="font-size:8.5px;">www.vizantinopiel.com</div>
+            <div style="font-size:8.5px;margin-top:2px;">TICKET DE VENTA ${copies > 1 ? `(${copyIdx + 1}/${copies})` : ''}</div>
           </div>
-          <div style="font-size:10px;line-height:1.35;margin-bottom:4px;">
-            <div>Folio: <b>${folio}</b></div>
+          <div style="font-size:9.5px;line-height:1.35;margin-bottom:4px;">
+            <div>Folio: ${folio}</div>
             <div>Fecha: ${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}</div>
             <div>Atendió: ${posUser ? posUser.name : 'Ventas Mostrador'}</div>
-            <div>Cliente: ${customer}</div>
+            <div>Tipo: ${customer}</div>
           </div>
-          <table style="width:100%;border-collapse:collapse;font-size:10px;border-top:1px dashed #000;border-bottom:1px dashed #000;margin:4px 0;">
+          <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:9.5px;border-top:1.5px dashed #000;border-bottom:1.5px dashed #000;margin:4px 0;">
             <thead>
               <tr>
-                <th style="text-align:left;padding:3px 0;">CANT / ARTÍCULO</th>
-                <th style="text-align:right;padding:3px 0;">TOTAL</th>
+                <th style="text-align:left;padding:3px 0;width:68%;">CANT / ARTÍCULO</th>
+                <th style="text-align:right;padding:3px 0;width:32%;">TOTAL</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
           </table>
-          <div style="font-size:12px;font-weight:bold;display:flex;justify-content:space-between;margin:5px 0;">
+          <div style="font-size:11.5px;display:flex;justify-content:space-between;margin:5px 0;">
             <span>TOTAL:</span>
             <span>$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
           </div>
-          <div style="font-size:10px;margin-bottom:6px;">${payDetailsHtml}</div>
-          <div style="text-align:center;font-size:9px;border-top:1px dashed #000;padding-top:4px;">
+          <div style="font-size:9.5px;margin-bottom:5px;line-height:1.35;">${payDetailsHtml}</div>
+          <div style="text-align:center;font-size:8.5px;border-top:1.5px dashed #000;padding-top:4px;line-height:1.3;">
             <div>${footerText}</div>
             <div>Garantía en piel genuina · vizantinopiel.com</div>
           </div>
@@ -2116,39 +2239,39 @@
 
       const giftRowsHtml = items.map(item => `
         <tr>
-          <td style="padding:2px 0;">${item.qty}x</td>
-          <td style="padding:2px 0;">${String(item.name || '').substring(0, widthMm === 58 ? 20 : 28)}</td>
+          <td style="padding:2px 4px 2px 0;width:22%;vertical-align:top;">${item.qty}x</td>
+          <td style="padding:2px 0;width:78%;word-break:break-word;vertical-align:top;">${String(item.name || '')}</td>
         </tr>`).join('');
 
       const giftTicketHtml = `
-        <div style="page-break-before:always;padding-bottom:6mm;">
-          <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:5px;">
-            <img src="${logoUrl}" alt="Vizantino Piel" style="max-height:36px;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%) brightness(0.35);" onerror="this.style.display='none'">
-            <div style="font-size:14px;font-weight:bold;letter-spacing:1px;">VIZANTINO PIEL</div>
-            <div style="font-size:10px;font-weight:bold;">${branchText}</div>
-            <div style="font-size:9px;">${addressText}</div>
-            <div style="font-size:9px;">Tel / WA: ${phonesText}</div>
-            <div style="font-size:9px;font-weight:bold;">www.vizantinopiel.com</div>
-            <div style="font-size:10px;font-weight:bold;margin-top:4px;padding:2px 6px;border:1px solid #000;display:inline-block;">★ TICKET DE REGALO ★</div>
+        <div style="page-break-before:always;padding-bottom:4mm;">
+          <div style="text-align:center;border-bottom:1.5px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+            <img src="${logoUrl}" alt="Vizantino Piel" style="max-height:34px;margin:0 auto 3px auto;display:block;filter:grayscale(100%) contrast(400%) brightness(0.15);" onerror="this.style.display='none'">
+            <div style="font-size:13px;letter-spacing:0.8px;">VIZANTINO PIEL</div>
+            <div style="font-size:9.5px;">${branchText}</div>
+            <div style="font-size:8.5px;line-height:1.25;">${addressText}</div>
+            <div style="font-size:8.5px;">Tel / WA: ${phonesText}</div>
+            <div style="font-size:8.5px;">www.vizantinopiel.com</div>
+            <div style="font-size:9.5px;margin-top:4px;padding:2px 6px;border:1.5px solid #000;display:inline-block;">★ TICKET DE REGALO ★</div>
           </div>
-          <div style="font-size:10px;line-height:1.35;margin-bottom:4px;">
-            <div>Folio Ref.: <b>${folio}</b></div>
+          <div style="font-size:9.5px;line-height:1.35;margin-bottom:4px;">
+            <div>Folio Ref.: ${folio}</div>
             <div>Fecha: ${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}</div>
             <div>Atendió: ${posUser ? posUser.name : 'Ventas Mostrador'}</div>
           </div>
-          <table style="width:100%;border-collapse:collapse;font-size:10px;border-top:1px dashed #000;border-bottom:1px dashed #000;margin:4px 0;">
+          <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:9.5px;border-top:1.5px dashed #000;border-bottom:1.5px dashed #000;margin:4px 0;">
             <thead>
               <tr>
-                <th style="text-align:left;padding:3px 0;">CANT</th>
-                <th style="text-align:left;padding:3px 0;">ARTÍCULO EN PIEL GENUINA</th>
+                <th style="text-align:left;padding:3px 0;width:22%;">CANT</th>
+                <th style="text-align:left;padding:3px 0;width:78%;">ARTÍCULO EN PIEL</th>
               </tr>
             </thead>
             <tbody>${giftRowsHtml}</tbody>
           </table>
-          <div style="text-align:center;font-size:9px;padding-top:4px;line-height:1.35;">
-            <div style="font-weight:bold;margin-bottom:3px;">"Un detalle único hecho para trascender"</div>
+          <div style="text-align:center;font-size:8.5px;padding-top:4px;line-height:1.3;">
+            <div style="margin-bottom:3px;">"Un detalle único hecho para trascender"</div>
             <div>Válido para cambio en sucursal dentro de los 15 días posteriores presentando este comprobante (sin uso ni grabado).</div>
-            <div style="margin-top:4px;font-weight:bold;">*REGALO-${folio}*</div>
+            <div style="margin-top:4px;">*REGALO-${folio}*</div>
           </div>
         </div>`;
 
@@ -2171,8 +2294,9 @@
       const doc = iframe.contentWindow.document;
       doc.open();
       doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-        @page { size: ${widthMm}mm auto; margin: 2mm; }
-        body { width: ${widthMm - 4}mm; margin: 0; font-family: 'Courier New', monospace; color: #000; background: #fff; }
+        @page { size: ${widthMm}mm auto; margin: 0mm; }
+        * { font-weight: 700 !important; color: #000 !important; box-sizing: border-box; }
+        body { width: ${printableMm}mm; margin: 0 auto; padding: 2mm 1.5mm; font-family: Arial, Helvetica, sans-serif; font-weight: 700 !important; color: #000 !important; background: #fff; -webkit-print-color-adjust: exact; }
       </style></head><body>${allCopiesHtml}</body></html>`);
       doc.close();
 
@@ -2678,7 +2802,8 @@
     }
 
     function printCashCutThermalHTML(cut) {
-      const widthMm = Number(hardwareConfig.paperWidth) || 80;
+      const widthMm = Number(hardwareConfig.paperWidth) || 58;
+      const printableMm = widthMm === 58 ? 46 : 70;
       let iframe = document.getElementById('thermalPrintFrame');
       if (iframe) iframe.remove();
       iframe = document.createElement('iframe');
@@ -2697,8 +2822,9 @@
       const doc = iframe.contentWindow.document;
       doc.open();
       doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-        @page { size: ${widthMm}mm auto; margin: 2mm; }
-        body { width: ${widthMm - 4}mm; margin: 0; font-family: 'Courier New', monospace; color: #000; background: #fff; font-size: 10px; }
+        @page { size: ${widthMm}mm auto; margin: 0mm; }
+        * { font-weight: 700 !important; color: #000 !important; box-sizing: border-box; }
+        body { width: ${printableMm}mm; margin: 0 auto; padding: 2mm 1.5mm; font-family: Arial, Helvetica, sans-serif; font-weight: 700 !important; color: #000 !important; background: #fff; font-size: 9.5px; -webkit-print-color-adjust: exact; }
       </style></head><body>
         <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:5px;">
           <div style="font-size:13px;font-weight:bold;">VIZANTINO PIEL</div>
