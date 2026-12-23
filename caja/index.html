@@ -1249,6 +1249,13 @@
     let cart = [];
     let activePaymentMethod = 'EFECTIVO';
     let ticketCounter = 101;
+    let activeGiftCredit = null; // { code, amount, type: 'EXCHANGE' | 'VOUCHER', origFolio }
+
+    function getCartNetTotal() {
+      const subtotal = cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+      const credit = activeGiftCredit ? Number(activeGiftCredit.amount) || 0 : 0;
+      return Math.max(0, subtotal - credit);
+    }
 
     // Reemplazo en cascada en caso de fallo de imagen
     function handleImageError(imgEl, category) {
@@ -1633,9 +1640,17 @@
       }).join('');
 
       if (payBtn) payBtn.disabled = false;
+      const creditAmt = activeGiftCredit ? Number(activeGiftCredit.amount) || 0 : 0;
+      const netTotal = Math.max(0, totalAmount - creditAmt);
+      const discountEl = document.getElementById('cartDiscountText');
+      if (discountEl) {
+        discountEl.textContent = creditAmt > 0
+          ? `-$${creditAmt.toLocaleString('es-MX', { minimumFractionDigits: 2 })} (${activeGiftCredit.code})`
+          : '$0.00';
+      }
       if (totalItemsEl) totalItemsEl.textContent = `${totalQty} pzs`;
       if (subtotalEl) subtotalEl.textContent = `$${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-      if (totalEl) totalEl.textContent = `$${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+      if (totalEl) totalEl.textContent = `$${netTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
 
       // Actualizar contador flotante en la pestaña móvil
       const mobileBadge = document.getElementById('mobileCartBadge');
@@ -1652,7 +1667,7 @@
     // 4. Modal de Pago Exclusivo: Efectivo o Tarjeta
     function openPaymentModal() {
       if (cart.length === 0) return;
-      const totalAmount = cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+      const totalAmount = getCartNetTotal();
       document.getElementById('modalPaymentTotalText').textContent = `$${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
       document.getElementById('cashReceivedInput').value = totalAmount;
       calculateChange();
@@ -1683,14 +1698,14 @@
     }
 
     function calculateChange() {
-      const total = cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+      const total = getCartNetTotal();
       const received = parseFloat(document.getElementById('cashReceivedInput').value) || 0;
       const change = Math.max(0, received - total);
       document.getElementById('cashChangeText').textContent = `$${change.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
     }
 
     function quickCashAmount(amount) {
-      const total = cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+      const total = getCartNetTotal();
       const input = document.getElementById('cashReceivedInput');
       let val = amount;
       while (val < total) {
@@ -1701,14 +1716,14 @@
     }
 
     function quickCashExact() {
-      const total = cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+      const total = getCartNetTotal();
       const input = document.getElementById('cashReceivedInput');
       input.value = total;
       calculateChange();
     }
 
     async function confirmAndFinishSale() {
-      const total = cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+      const total = getCartNetTotal();
       const customer = 'Venta de Mostrador';
       const includeGiftTicket = !!document.getElementById('requireGiftTicketCheckbox')?.checked;
       const folio = `TK-${new Date().getFullYear()}-${ticketCounter++}`;
@@ -1805,6 +1820,12 @@
       closeModal('paymentModal');
       openSaleTicketPreview(saleSnapshot);
       dispatchTicketPrint(folio, customer, total, methodDetail, saleSnapshot.items, true, includeGiftTicket);
+
+      // Si se aplicó un Vale Electrónico, marcarlo como canjeado y limpiar crédito
+      if (activeGiftCredit && activeGiftCredit.type === 'VOUCHER') {
+        markGiftVoucherRedeemed(activeGiftCredit.code, folio);
+      }
+      activeGiftCredit = null;
 
       // Resetear ticket
       cart = [];
@@ -2129,17 +2150,33 @@
         </div>`;
 
       const isAdmin = isSingleAdminUser();
+      const isActive = !sale.status || sale.status === 'ACTIVA';
       let actionsHtml = '';
-      if (isAdmin && !isReturned) {
+
+      if (isActive) {
+        actionsHtml += `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal('scannedSaleModal'); processGiftExchange('${sale.folio}');"
+                    class="py-2.5 px-3 bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/50 text-emerald-300 font-bold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-right-left"></i> Cambiar Artículo
+            </button>
+            <button type="button" onclick="closeModal('scannedSaleModal'); processGiftVoucher('${sale.folio}');"
+                    class="py-2.5 px-3 bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/50 text-sky-300 font-bold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-ticket"></i> Vale Electrónico
+            </button>
+          </div>`;
+      }
+
+      if (isAdmin && isActive) {
         actionsHtml += `
           <button type="button" onclick="closeModal('scannedSaleModal'); processAdminReturn('${sale.folio}', true);"
                   class="w-full py-2.5 bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-300 font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-rotate-left"></i> Realizar Devolución de este Ticket
+            <i class="fa-solid fa-rotate-left"></i> Devolución Estándar (Admin)
           </button>`;
-      } else if (!isAdmin) {
+      } else if (!isAdmin && isActive) {
         actionsHtml += `
-          <div class="p-2.5 rounded-lg bg-amber-950/30 border border-amber-500/30 text-[11px] text-amber-200 text-center">
-            <i class="fa-solid fa-lock mr-1"></i> Para procesar devoluciones o eliminar esta venta, inicia sesión como Administrador.
+          <div class="p-2 rounded-lg bg-amber-950/30 border border-amber-500/30 text-[10.5px] text-amber-200 text-center">
+            <i class="fa-solid fa-circle-info mr-1"></i> Con Ticket de Regalo puedes cambiar el artículo o generar Vale Electrónico.
           </div>`;
       }
 
@@ -2160,7 +2197,27 @@
     }
 
     function processScannedBarcode(code) {
-      // 1. Verificar primero si el código corresponde a un ticket de venta (ej. TK-2026-101)
+      // 0. Verificar si el código corresponde a un Vale Electrónico (VALE-...)
+      const voucherMatch = findVoucherByCode(code);
+      if (voucherMatch) {
+        if (voucherMatch.status !== 'ACTIVO') {
+          playScannerBeep(false);
+          vpAlert(`El Vale Electrónico ${voucherMatch.code} ya fue canjeado anteriormente.`, 'Vale Ya Utilizado');
+          return;
+        }
+        playScannerBeep(true);
+        activeGiftCredit = {
+          code: voucherMatch.code,
+          amount: Number(voucherMatch.amount) || 0,
+          type: 'VOUCHER',
+          origFolio: voucherMatch.origFolio
+        };
+        renderCart();
+        showCajaToast(`Vale ${voucherMatch.code} aplicado (-$${activeGiftCredit.amount.toLocaleString('es-MX')} MXN)`, 'success');
+        return;
+      }
+
+      // 1. Verificar si el código corresponde a un ticket de venta (ej. TK-2026-101)
       const saleMatch = findSaleByScannedCode(code);
       if (saleMatch) {
         playScannerBeep(true);
@@ -2346,13 +2403,20 @@
           text += `${i.qty}x ${String(i.name || '').substring(0, 20)}  $${(i.price * i.qty).toFixed(2)}\n`;
         });
 
+        const escPosBarcode = (code) => {
+          const c = '{B' + String(code || '');
+          return '\x1D\x68\x32\x1D\x77\x02\x1D\x48\x02\x1D\x6B\x49' + String.fromCharCode(c.length) + c + '\n';
+        };
+
         text +=
           '--------------------------------\n' +
           `TOTAL: $${total.toFixed(2)} MXN\n` +
           `Metodo: ${method}\n` +
           '--------------------------------\n' +
           '\x1B\x61\x01' +
-          `${footerText}\n\n\n\n` +
+          `${footerText}\n` +
+          escPosBarcode(folio) +
+          '\n\n\n\n' +
           '\x1D\x56\x41\x10'; // Cut
 
         if (includeGiftTicket) {
@@ -2368,7 +2432,10 @@
           });
           text +=
             '--------------------------------\n' +
-            'Valido para cambio en sucursal (15 dias)\n\n\n\n\x1D\x56\x41\x10';
+            '\x1B\x61\x01' +
+            'Valido para cambio en sucursal (15 dias)\n' +
+            escPosBarcode(folio) +
+            '\n\n\n\n\x1D\x56\x41\x10';
         }
 
         await writer.write(encoder.encode(text));
@@ -2527,7 +2594,7 @@
             <div style="margin-bottom:3px;">"Un detalle único hecho para trascender"</div>
             <div>Válido para cambio en sucursal dentro de los 15 días posteriores presentando este comprobante (sin uso ni grabado).</div>
             <div style="margin-top:5px;">${barcodeSvgHtml}</div>
-            <div style="margin-top:2px;">*REGALO-${folio}*</div>
+            <div style="margin-top:2px;font-size:8.5px;letter-spacing:1px;">${folio}</div>
           </div>
           <div style="height:18mm;"></div>
           <div style="text-align:center;font-size:8px;letter-spacing:2px;border-top:1px dashed #000;padding-top:2px;">- - - - - - - - - -</div>
@@ -2647,7 +2714,7 @@
       if (document.getElementById('tkGiftFolio')) document.getElementById('tkGiftFolio').textContent = sale.folio;
       if (document.getElementById('tkGiftDate')) document.getElementById('tkGiftDate').textContent = sale.dateStr;
       if (document.getElementById('tkGiftSeller')) document.getElementById('tkGiftSeller').textContent = sale.seller;
-      if (document.getElementById('tkGiftBarcode')) document.getElementById('tkGiftBarcode').textContent = `*REGALO-${sale.folio}*`;
+      if (document.getElementById('tkGiftBarcode')) document.getElementById('tkGiftBarcode').textContent = sale.folio;
       const previewBarcodeSvg = generateTicketBarcodeSvgHtml(sale.folio, 58);
       if (document.getElementById('tkPreviewBarcodeWrap')) {
         document.getElementById('tkPreviewBarcodeWrap').innerHTML = previewBarcodeSvg;
@@ -2930,6 +2997,195 @@
       lastReturnedSale = sales[idx];
       openReturnTicketPreview(sales[idx]);
       printReturnThermalTicketHTML(sales[idx]);
+    }
+
+    const CAJA_VOUCHERS_STORAGE_KEY = 'vizantino_caja_vouchers_v1';
+
+    function getGiftVouchers() {
+      try { return JSON.parse(localStorage.getItem(CAJA_VOUCHERS_STORAGE_KEY) || '[]'); }
+      catch (e) { return []; }
+    }
+
+    function saveGiftVouchers(list) {
+      try { localStorage.setItem(CAJA_VOUCHERS_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function findVoucherByCode(rawCode) {
+      const compact = compactAlnumCode(rawCode);
+      if (!compact) return null;
+      return getGiftVouchers().find(v => compactAlnumCode(v.code) === compact) || null;
+    }
+
+    function markGiftVoucherRedeemed(code, usedInFolio) {
+      const list = getGiftVouchers();
+      const idx = list.findIndex(v => compactAlnumCode(v.code) === compactAlnumCode(code));
+      if (idx >= 0) {
+        list[idx].status = 'CANJEADO';
+        list[idx].usedInFolio = usedInFolio;
+        list[idx].redeemedAt = new Date().toISOString();
+        saveGiftVouchers(list);
+      }
+    }
+
+    async function processGiftExchange(folio) {
+      const sales = getCajaSalesHistory();
+      const idx = sales.findIndex(s => s.folio === folio);
+      if (idx === -1) return;
+      const sale = sales[idx];
+      if (sale.status && sale.status !== 'ACTIVA') {
+        await vpAlert(`El ticket ${folio} ya fue procesado (${sale.status}).`, 'Ticket No Disponible');
+        return;
+      }
+
+      const ok = await vpConfirm(
+        `¿Aplicar cambio de artículo del ticket ${folio}?\n\nSe devolverán las piezas al inventario y se abonarán $${Number(sale.total || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN a la venta actual para que elijas el nuevo artículo.`,
+        'Cambio por Ticket de Regalo',
+        'Aplicar Cambio',
+        'Cancelar'
+      );
+      if (!ok) return;
+
+      await restoreSaleInventory(sale, 'CAMBIO_REGALO', 'Cambio por Ticket de Regalo');
+      sales[idx].status = 'DEVUELTA';
+      sales[idx].returnFolio = 'CAM-' + String(folio).replace(/^TK-?/i, '');
+      sales[idx].returnReason = 'Cambio de artículo (Ticket de Regalo)';
+      sales[idx].returnedAt = new Date().toISOString();
+      sales[idx].returnedDateStr = `${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}`;
+      sales[idx].returnedBy = posUser ? posUser.name : 'Mostrador';
+      setCajaSalesHistory(sales);
+
+      activeGiftCredit = {
+        code: 'CAMBIO-' + folio,
+        amount: Number(sale.total) || 0,
+        type: 'EXCHANGE',
+        origFolio: folio
+      };
+      renderCart();
+      if (typeof renderAdminSalesList === 'function') renderAdminSalesList();
+      if (typeof refreshCashCutSummary === 'function') refreshCashCutSummary();
+      showCajaToast(`Saldo a favor de $${activeGiftCredit.amount.toLocaleString('es-MX')} MXN aplicado. Agrega el nuevo artículo.`, 'success');
+    }
+
+    async function processGiftVoucher(folio) {
+      const sales = getCajaSalesHistory();
+      const idx = sales.findIndex(s => s.folio === folio);
+      if (idx === -1) return;
+      const sale = sales[idx];
+      if (sale.status && sale.status !== 'ACTIVA') {
+        await vpAlert(`El ticket ${folio} ya fue procesado (${sale.status}).`, 'Ticket No Disponible');
+        return;
+      }
+
+      const amount = Number(sale.total) || 0;
+      const ok = await vpConfirm(
+        `¿Generar un Vale Electrónico por $${amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN del ticket ${folio}?\n\nLas piezas regresarán al inventario y se imprimirá el vale con código de barras para canjear en tienda.`,
+        'Generar Vale Electrónico',
+        'Generar e Imprimir Vale',
+        'Cancelar'
+      );
+      if (!ok) return;
+
+      await restoreSaleInventory(sale, 'VALE_REGALO', 'Vale Electrónico por Ticket de Regalo');
+      const voucherCode = 'VALE-' + String(folio).replace(/^TK-?/i, '');
+      const issuedAtStr = `${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}`;
+
+      sales[idx].status = 'DEVUELTA';
+      sales[idx].returnFolio = voucherCode;
+      sales[idx].returnReason = 'Vale Electrónico emitido (Ticket de Regalo)';
+      sales[idx].returnedAt = new Date().toISOString();
+      sales[idx].returnedDateStr = issuedAtStr;
+      sales[idx].returnedBy = posUser ? posUser.name : 'Mostrador';
+      setCajaSalesHistory(sales);
+
+      const voucherRecord = {
+        code: voucherCode,
+        origFolio: folio,
+        amount,
+        branch: sale.branch || (posUser ? `Sucursal ${posUser.branch}` : 'Sucursal Independencia'),
+        address: sale.address || getStoreAddressForBranch(sale.branch),
+        phones: sale.phones || hardwareConfig.ticketPhones || '33 2908 9920',
+        issuedBy: posUser ? posUser.name : 'Mostrador',
+        issuedAtStr,
+        status: 'ACTIVO'
+      };
+      const vouchers = getGiftVouchers();
+      vouchers.unshift(voucherRecord);
+      saveGiftVouchers(vouchers);
+
+      if (typeof renderAdminSalesList === 'function') renderAdminSalesList();
+      if (typeof refreshCashCutSummary === 'function') refreshCashCutSummary();
+      printGiftVoucherThermalHTML(voucherRecord);
+      await vpAlert(
+        `Vale Electrónico ${voucherCode} generado por $${amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN.\n\nCuando el cliente regrese a canjearlo, solo escanea el código de barras del vale en /caja y se descontará automáticamente.`,
+        'Vale Electrónico Generado'
+      );
+    }
+
+    function printGiftVoucherThermalHTML(voucher) {
+      if (!voucher) return;
+      const widthMm = Number(hardwareConfig.paperWidth) || 58;
+      const printableMm = widthMm === 58 ? 42 : 68;
+      const logoUrl = new URL('../logo-gold.png', window.location.href).href;
+      const barcodeSvgHtml = generateTicketBarcodeSvgHtml(voucher.code, widthMm);
+
+      let iframe = document.getElementById('thermalPrintFrame');
+      if (iframe) iframe.remove();
+      iframe = document.createElement('iframe');
+      iframe.id = 'thermalPrintFrame';
+      iframe.style.position = 'fixed';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+        @page { size: ${widthMm === 58 ? 48 : widthMm}mm auto; margin: 0mm; }
+        * { font-weight: 700 !important; color: #000 !important; box-sizing: border-box; }
+        html, body { width: ${printableMm}mm; max-width: 100%; margin: 0; padding: 1.5mm 2.5mm; font-family: Arial, Helvetica, sans-serif; font-size: 9px; font-weight: 700 !important; color: #000 !important; background: #fff; -webkit-print-color-adjust: exact; overflow-wrap: break-word; }
+      </style></head><body>
+        <div style="text-align:center;border-bottom:1.5px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+          <img src="${logoUrl}" alt="Vizantino Piel" style="max-width:85%;max-height:30px;margin:0 auto 3px auto;display:block;object-fit:contain;filter:grayscale(100%) contrast(400%) brightness(0.15);" onerror="this.style.display='none'">
+          <div style="font-size:13px;letter-spacing:0.8px;">VIZANTINO PIEL</div>
+          <div style="font-size:9.5px;">${voucher.branch}</div>
+          <div style="font-size:8.5px;line-height:1.25;">${voucher.address}</div>
+          <div style="font-size:8.5px;">Tel / WA: ${voucher.phones}</div>
+          <div style="font-size:8.5px;">www.vizantinopiel.com</div>
+          <div style="font-size:9.5px;margin-top:4px;padding:2px 6px;border:1.5px solid #000;display:inline-block;">★ VALE ELECTRÓNICO ★</div>
+        </div>
+        <div style="font-size:9.5px;line-height:1.4;margin-bottom:5px;">
+          <div>Folio Vale: ${voucher.code}</div>
+          <div>Ticket Orig.: ${voucher.origFolio}</div>
+          <div>Emisión: ${voucher.issuedAtStr}</div>
+          <div>Emitió: ${voucher.issuedBy}</div>
+        </div>
+        <div style="text-align:center;border-top:1.5px dashed #000;border-bottom:1.5px dashed #000;padding:6px 0;margin:5px 0;">
+          <div style="font-size:9px;">SALDO A FAVOR EN TIENDA:</div>
+          <div style="font-size:14px;margin-top:2px;">$${Number(voucher.amount).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</div>
+        </div>
+        <div style="text-align:center;font-size:8.5px;line-height:1.3;">
+          <div>Presenta este vale en sucursal para canjearlo por cualquier pieza de piel.</div>
+          <div style="margin-top:5px;">${barcodeSvgHtml}</div>
+          <div>${voucher.code}</div>
+        </div>
+        <div style="height:18mm;"></div>
+        <div style="text-align:center;font-size:8px;letter-spacing:2px;border-top:1px dashed #000;padding-top:2px;">- - - - - - - - - -</div>
+      </body></html>`);
+      doc.close();
+
+      let printed = false;
+      const triggerPrint = () => {
+        if (printed) return;
+        printed = true;
+        try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch (e) {}
+      };
+      const logoImg = doc.querySelector('img');
+      if (logoImg && !logoImg.complete) {
+        logoImg.onload = () => setTimeout(triggerPrint, 80);
+        logoImg.onerror = () => setTimeout(triggerPrint, 80);
+      }
+      setTimeout(triggerPrint, 350);
     }
 
     let lastReturnedSale = null;
