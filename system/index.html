@@ -8482,6 +8482,25 @@ function exportFinancialSummary() {
         userFound = { name: "Almacén Central", email: almacenEmail, role: "Inventario & Kardex", branch: "Almacén Tonalá" };
       } else if (email === 'admin@vizantino.com' && pass === 'Vizantino2026!') {
         userFound = { name: "Administrador", email: email, role: "Administrador General", branch: "Todas" };
+      } else if (email === 'julian.emiliano@vizantino.com' && pass === '8Lianju6') {
+        let julianPerms = {
+          platforms: { erp: true, caja: true },
+          modules: { dashboard: false, crm: false, suppliers: false, inventory: true, workshop: false, sales: true, purchases: false, payments: false, billing: false, reports: false, users: false },
+          buttons: { inv_new_product: true, inv_labels: true, inv_kardex: true, inv_export: true, erp_quick_sale: true, caja_charge: true, caja_hardware: true, caja_gift_ticket: true, caja_exchange_voucher: true }
+        };
+        try {
+          const dynamicUsers = JSON.parse(localStorage.getItem('vizantino_erp_users_v1') || '[]');
+          const savedJulian = dynamicUsers.find(u => String(u.email || '').toLowerCase() === email);
+          if (savedJulian && savedJulian.permissions) julianPerms = savedJulian.permissions;
+        } catch (e) {}
+        if (julianPerms.platforms && julianPerms.platforms.erp === false) {
+          if (errorBox && errorMsg) {
+            errorMsg.textContent = 'Tu cuenta no tiene acceso habilitado a la plataforma /system (ERP).';
+            errorBox.classList.remove('hidden');
+          }
+          return;
+        }
+        userFound = { name: "Julian Emiliano", email: email, role: "Ventas", branch: "Independencia", permissions: julianPerms };
       } else {
         try {
           const dynamicUsers = JSON.parse(localStorage.getItem('vizantino_erp_users_v1') || '[]');
@@ -8503,6 +8522,12 @@ function exportFinancialSummary() {
         } catch (e) {}
       }
 
+      if (!userFound) {
+        if (errorBox) {
+          errorBox.classList.remove('hidden');
+          if (errorMsg) errorMsg.textContent = 'Correo electrónico o contraseña incorrectos.';
+        }
+      }
       if (userFound) {
         sessionStorage.setItem('vizantino_erp_session', JSON.stringify(userFound));
         const overlay = document.getElementById('erpLoginOverlay');
