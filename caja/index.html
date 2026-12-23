@@ -664,7 +664,7 @@
               </button>
             </div>
             <p class="text-[10px] text-brandMuted leading-snug">
-              Por seguridad del navegador, las impresoras instaladas en tu PC se muestran al abrir el diálogo del sistema (<b>Elegir en Windows/Mac</b>) o conectando el puerto COM/USB en Chrome/Edge.
+              Para impresión <b>100% automática sin ventana de confirmación</b>: abre Chrome con <code class="text-gold-300">--kiosk-printing</code> en el acceso directo, o usa <b>Detectar Puerto USB</b>.
             </p>
           </div>
 
@@ -1986,22 +1986,40 @@
       setTimeout(() => { if (el.parentNode) el.remove(); }, 2800);
     }
 
+    function normalizeScannedCode(raw) {
+      return String(raw || '')
+        .trim()
+        .toUpperCase()
+        .replace(/['’`´]/g, '-')
+        .replace(/\*/g, '')
+        .replace(/^REGALO-/, '');
+    }
+
+    function compactAlnumCode(raw) {
+      return normalizeScannedCode(raw).replace(/[^A-Z0-9]/g, '');
+    }
+
     function findProductByScannedCode(rawCode) {
-      const code = (rawCode || '').trim().toLowerCase();
+      const code = normalizeScannedCode(rawCode).toLowerCase();
+      const compact = compactAlnumCode(rawCode).toLowerCase();
       if (!code) return null;
       return catalogProducts.find(p => {
         const barcode = (p.barcode || ('750100' + p.id)).toLowerCase();
         const sku = (p.sku || ('VZ-' + p.id)).toLowerCase();
-        return barcode === code || sku === code || String(p.id) === code;
+        return barcode === code || sku === code || String(p.id) === code ||
+               (compact && (barcode.replace(/[^a-z0-9]/g, '') === compact || sku.replace(/[^a-z0-9]/g, '') === compact));
       }) || null;
     }
 
     function findSaleByScannedCode(rawCode) {
-      let clean = String(rawCode || '').trim().toUpperCase().replace(/\*/g, '');
-      if (clean.startsWith('REGALO-')) clean = clean.replace('REGALO-', '');
-      if (!clean) return null;
+      const clean = normalizeScannedCode(rawCode);
+      const compact = compactAlnumCode(rawCode);
+      if (!clean && !compact) return null;
       const sales = getCajaSalesHistory();
-      return sales.find(s => String(s.folio || '').trim().toUpperCase() === clean) || null;
+      return sales.find(s => {
+        const f = String(s.folio || '').trim().toUpperCase();
+        return f === clean || f.replace(/[^A-Z0-9]/g, '') === compact;
+      }) || null;
     }
 
     function openScannedSaleModal(sale) {
@@ -2174,6 +2192,24 @@
 
     let serialPrinterPort = null;
 
+    async function autoReconnectSerialPrinter() {
+      if (!('serial' in navigator) || hardwareConfig.printerMode !== 'usb_serial') return;
+      try {
+        const ports = await navigator.serial.getPorts();
+        if (ports && ports.length > 0) {
+          serialPrinterPort = ports[0];
+          if (!serialPrinterPort.readable && !serialPrinterPort.writable) {
+            await serialPrinterPort.open({ baudRate: 9600 });
+          }
+          const statusEl = document.getElementById('cfgPrinterDetectedStatus');
+          if (statusEl) {
+            statusEl.textContent = '✓ Puerto USB activo';
+            statusEl.className = 'text-[10px] text-emerald-400 font-bold';
+          }
+        }
+      } catch (e) {}
+    }
+
     async function connectDirectSerialPrinter() {
       if (!('serial' in navigator)) {
         await vpAlert(
@@ -2339,7 +2375,7 @@
       const singleTicketHtml = (copyIdx) => `
         <div style="page-break-after:${copyIdx < copies - 1 ? 'always' : 'auto'};padding-bottom:14mm;">
           <div style="text-align:center;border-bottom:1.5px dashed #000;padding-bottom:4px;margin-bottom:4px;">
-            <img src="${logoUrl}" alt="Vizantino Piel" style="max-height:34px;margin:0 auto 3px auto;display:block;filter:grayscale(100%) contrast(400%) brightness(0.15);" onerror="this.style.display='none'">
+            <img src="${logoUrl}" alt="Vizantino Piel" style="max-width:85%;max-height:30px;margin:0 auto 3px auto;display:block;object-fit:contain;filter:grayscale(100%) contrast(400%) brightness(0.15);" onerror="this.style.display='none'">
             <div style="font-size:13px;letter-spacing:0.8px;">VIZANTINO PIEL</div>
             <div style="font-size:9.5px;">${branchText}</div>
             <div style="font-size:8.5px;line-height:1.25;">${addressText}</div>
@@ -2373,7 +2409,8 @@
             <div style="margin-top:5px;">${barcodeSvgHtml}</div>
             <div style="font-size:8.5px;letter-spacing:1px;">${folio}</div>
           </div>
-          <div style="height:12mm;line-height:12mm;font-size:8px;text-align:center;color:#fff !important;">.</div>
+          <div style="height:18mm;"></div>
+          <div style="text-align:center;font-size:8px;letter-spacing:2px;border-top:1px dashed #000;padding-top:2px;">- - - - - - - - - -</div>
         </div>`;
 
       const giftRowsHtml = items.map(item => `
@@ -2385,7 +2422,7 @@
       const giftTicketHtml = `
         <div style="page-break-before:always;padding-bottom:14mm;">
           <div style="text-align:center;border-bottom:1.5px dashed #000;padding-bottom:4px;margin-bottom:4px;">
-            <img src="${logoUrl}" alt="Vizantino Piel" style="max-height:34px;margin:0 auto 3px auto;display:block;filter:grayscale(100%) contrast(400%) brightness(0.15);" onerror="this.style.display='none'">
+            <img src="${logoUrl}" alt="Vizantino Piel" style="max-width:85%;max-height:30px;margin:0 auto 3px auto;display:block;object-fit:contain;filter:grayscale(100%) contrast(400%) brightness(0.15);" onerror="this.style.display='none'">
             <div style="font-size:13px;letter-spacing:0.8px;">VIZANTINO PIEL</div>
             <div style="font-size:9.5px;">${branchText}</div>
             <div style="font-size:8.5px;line-height:1.25;">${addressText}</div>
@@ -2413,7 +2450,8 @@
             <div style="margin-top:5px;">${barcodeSvgHtml}</div>
             <div style="margin-top:2px;">*REGALO-${folio}*</div>
           </div>
-          <div style="height:12mm;line-height:12mm;font-size:8px;text-align:center;color:#fff !important;">.</div>
+          <div style="height:18mm;"></div>
+          <div style="text-align:center;font-size:8px;letter-spacing:2px;border-top:1px dashed #000;padding-top:2px;">- - - - - - - - - -</div>
         </div>`;
 
       let allCopiesHtml = '';
@@ -2647,8 +2685,10 @@
 
       let sales = getCajaSalesHistory();
       if (q) {
+        const qCompact = compactAlnumCode(q).toLowerCase();
         sales = sales.filter(s =>
           String(s.folio || '').toLowerCase().includes(q) ||
+          (qCompact && String(s.folio || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(qCompact)) ||
           (s.items || []).some(i => String(i.name || '').toLowerCase().includes(q))
         );
       }
@@ -2780,8 +2820,9 @@
           'Leer Código / No. de Ticket'
         );
         if (entered === null) return;
-        const normalized = String(entered || '').trim().toUpperCase().replace(/\*/g, '').replace(/^REGALO-/, '');
-        if (!normalized || normalized !== String(folio).trim().toUpperCase()) {
+        const normalizedCompact = compactAlnumCode(entered);
+        const folioCompact = compactAlnumCode(folio);
+        if (!normalizedCompact || normalizedCompact !== folioCompact) {
           playScannerBeep(false);
           await vpAlert(`El ticket ingresado ("${entered}") no coincide con el folio ${folio}.`, 'Ticket No Coincide');
           return;
@@ -3043,6 +3084,8 @@
           <div>_________________________</div>
           <div>Firma Administrador</div>
         </div>
+        <div style="height:18mm;"></div>
+        <div style="text-align:center;font-size:8px;letter-spacing:2px;border-top:1px dashed #000;padding-top:2px;">- - - - - - - - - -</div>
       </body></html>`);
       doc.close();
       setTimeout(() => {
@@ -3072,6 +3115,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       syncTicketCounterFromHistory();
       loadHardwareConfig();
+      autoReconnectSerialPrinter();
       checkCajaSession();
       loadCatalog();
     });
