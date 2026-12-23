@@ -1392,6 +1392,7 @@
         document.getElementById('topbarBranchName').textContent = posUser.branch;
         document.getElementById('topbarShiftName').textContent = posUser.shift || 'Turno Activo';
         syncAdminUIState();
+        if (typeof resetCajaInactivityTimer === 'function') resetCajaInactivityTimer();
         
         // Poner foco en el buscador principal sólo en computadoras (nunca en móvil)
         if (window.innerWidth >= 1024) {
@@ -3636,12 +3637,52 @@
       } catch (e) {}
     }
 
+    // Cierre automático de /caja tras 5 minutos de inactividad
+    const CAJA_INACTIVITY_MS = 5 * 60 * 1000;
+    let cajaInactivityTimer = null;
+
+    function forceAutoLogoutInactivity() {
+      if (!posUser) return;
+      sessionStorage.removeItem('vizantino_caja_session');
+      localStorage.removeItem('vizantino_caja_session');
+      posUser = null;
+      syncAdminUIState();
+      ['paymentModal', 'hardwareConfigModal', 'saleTicketPreviewModal', 'adminCajaModal', 'scannedSaleModal', 'returnTicketPreviewModal', 'newCustomerModal'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m) m.classList.add('hidden');
+      });
+      const overlay = document.getElementById('cajaLoginOverlay');
+      if (overlay) {
+        overlay.style.display = '';
+        overlay.classList.remove('hidden');
+      }
+      const passInp = document.getElementById('cajaPasswordInput');
+      if (passInp) passInp.value = '';
+      if (typeof vpAlert === 'function') {
+        vpAlert('La sesión de /caja se cerró automáticamente después de 5 minutos de inactividad por seguridad.', 'Sesión Cerrada por Inactividad');
+      }
+    }
+
+    function resetCajaInactivityTimer() {
+      if (cajaInactivityTimer) clearTimeout(cajaInactivityTimer);
+      if (!posUser) return;
+      cajaInactivityTimer = setTimeout(forceAutoLogoutInactivity, CAJA_INACTIVITY_MS);
+    }
+
+    function initCajaInactivityWatcher() {
+      ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach(evt => {
+        document.addEventListener(evt, resetCajaInactivityTimer, { passive: true });
+      });
+      resetCajaInactivityTimer();
+    }
+
     // Inicialización al cargar la página
     window.addEventListener('DOMContentLoaded', () => {
       syncTicketCounterFromHistory();
       loadHardwareConfig();
       autoReconnectSerialPrinter();
       checkCajaSession();
+      initCajaInactivityWatcher();
       loadCatalog();
     });
   </script>
