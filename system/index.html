@@ -581,9 +581,13 @@
               </select>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button data-perm-btn="inv_new_product" onclick="openModal('erpProductModal')" class="bg-brandGold hover:bg-brandGoldHover text-brandDark font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition shadow">
+              <button data-perm-btn="inv_new_product" onclick="openNewERPProductModal()" class="bg-brandGold hover:bg-brandGoldHover text-brandDark font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition shadow">
                 <i class="fa-solid fa-plus"></i>
                 <span>Nuevo Producto</span>
+              </button>
+              <button data-perm-btn="inv_new_product" onclick="openBulkImportProductsModal()" class="bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition cursor-pointer">
+                <i class="fa-solid fa-file-import"></i>
+                <span>Carga Masiva</span>
               </button>
               <button data-perm-btn="inv_labels" onclick="openBrotherLabelModal()" class="bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-semibold text-xs px-3.5 py-2.5 rounded-lg flex items-center space-x-2 transition cursor-pointer">
                 <i class="fa-solid fa-barcode"></i>
@@ -3174,31 +3178,25 @@
 
         <!-- SELECCIONAR ARCHIVO DE IMAGEN (CARGA DIRECTA A BASE DE DATOS) -->
         <div>
-          <label class="block text-brandBeige mb-1 font-medium">
-            <i class="fa-solid fa-camera text-brandGold mr-1"></i> Fotografía del Producto (Archivo)
-          </label>
-          <div class="p-4 bg-brandDark border border-dashed border-brandGold/50 rounded-xl text-center hover:border-brandGold transition">
-            <input type="file" id="erpProdFileInput" accept="image/*" class="hidden" onchange="handleERPImageFile(this.files)">
-            <label for="erpProdFileInput" class="cursor-pointer flex flex-col items-center justify-center gap-2">
-              <div class="w-10 h-10 rounded-full bg-brandGold/15 border border-brandGold/30 flex items-center justify-center text-brandGold">
-                <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-brandBeige font-medium">
+              <i class="fa-solid fa-camera text-brandGold mr-1"></i> Fotografías del Producto (Hasta 5 fotos)
+            </label>
+            <span id="erpProdPhotosCounter" class="text-[10px] font-mono text-brandGold">0 / 5</span>
+          </div>
+          <div class="p-3.5 bg-brandDark border border-dashed border-brandGold/50 rounded-xl text-center hover:border-brandGold transition">
+            <input type="file" id="erpProdFileInput" accept="image/*" multiple class="hidden" onchange="handleERPImageFile(this.files)">
+            <label for="erpProdFileInput" class="cursor-pointer flex flex-col items-center justify-center gap-1.5">
+              <div class="w-9 h-9 rounded-full bg-brandGold/15 border border-brandGold/30 flex items-center justify-center text-brandGold">
+                <i class="fa-solid fa-cloud-arrow-up text-base"></i>
               </div>
-              <span class="text-xs text-brandGold font-bold hover:underline">Haz clic para seleccionar la imagen desde tu equipo o celular</span>
-              <span class="text-[10px] text-brandMuted">Formatos permitidos: JPG, PNG, WebP (Se optimiza y almacena en la Base de Datos)</span>
+              <span class="text-xs text-brandGold font-bold hover:underline">Haz clic para seleccionar hasta 5 imágenes (JPG, PNG, WebP)</span>
+              <span class="text-[10px] text-brandMuted">Después de subir cada foto, selecciona el color al que pertenece</span>
             </label>
           </div>
 
-          <!-- Vista previa de la imagen cargada -->
-          <div id="erpProdImgPreviewContainer" class="hidden mt-3 p-3 bg-brandDark rounded-xl border border-brandBorder flex items-center gap-3">
-            <img id="erpProdImgPreview" src="" alt="Vista previa" class="w-14 h-14 rounded-lg object-cover border border-brandBorder bg-black">
-            <div class="flex-1 min-w-0">
-              <p class="text-xs font-bold text-white truncate" id="erpProdImgName">Foto seleccionada</p>
-              <p class="text-[10px] text-emerald-400 font-semibold"><i class="fa-solid fa-check-circle mr-1"></i>Lista para guardar en base de datos</p>
-            </div>
-            <button type="button" onclick="clearERPProductImage()" class="text-rose-400 hover:text-rose-300 p-2 text-xs" title="Quitar imagen">
-              <i class="fa-solid fa-trash-can"></i>
-            </button>
-          </div>
+          <!-- Lista de hasta 5 fotografías con selector de color por foto -->
+          <div id="erpProdImgPreviewContainer" class="hidden mt-3 space-y-2"></div>
           <input type="hidden" id="erpProdImageBase64">
         </div>
 
@@ -3215,6 +3213,104 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CARGA MASIVA DE PRODUCTOS -->
+  <div id="bulkImportProductsModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-brandSurface border border-brandGold/40 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 sm:p-5 border-b border-brandBorder flex justify-between items-center bg-brandCard">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-300">
+            <i class="fa-solid fa-file-import text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-serif font-bold text-base sm:text-lg text-white">Carga Masiva de Productos</h3>
+            <p class="text-[11px] text-brandMuted">Importa desde archivo CSV, pega desde Excel o agrega filas manualmente antes de guardar.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('bulkImportProductsModal')" class="text-brandMuted hover:text-white p-1.5 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Subir CSV o descargar plantilla -->
+          <div class="p-3.5 rounded-xl bg-brandCard border border-brandBorder space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-white">1. Archivo CSV</span>
+              <button type="button" onclick="downloadBulkProductsTemplate()" class="text-[11px] text-brandGold hover:underline font-semibold cursor-pointer">
+                <i class="fa-solid fa-download mr-1"></i>Descargar Plantilla CSV
+              </button>
+            </div>
+            <label class="flex items-center justify-center gap-2 p-3 rounded-lg border border-dashed border-brandGold/40 bg-brandDark/60 hover:bg-brandDark cursor-pointer text-brandBeige transition">
+              <i class="fa-solid fa-cloud-arrow-up text-brandGold"></i>
+              <span>Seleccionar archivo .CSV / .TXT</span>
+              <input type="file" id="bulkCsvFileInput" accept=".csv,.txt" onchange="handleBulkCsvFileUpload(event)" class="hidden">
+            </label>
+            <p class="text-[10px] text-brandMuted">Columnas: <code class="text-zinc-300">nombre,categoria,sku,precio,costo,ind,alf,ton,descripcion</code></p>
+          </div>
+
+          <!-- Pegar desde Excel / Google Sheets -->
+          <div class="p-3.5 rounded-xl bg-brandCard border border-brandBorder space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-white">2. Pegar desde Excel o CSV</span>
+              <button type="button" onclick="parseBulkProductsFromTextarea()" class="px-2.5 py-1 rounded bg-sky-600/25 hover:bg-sky-600/40 border border-sky-500/40 text-sky-300 font-semibold text-[11px] cursor-pointer">
+                Procesar Texto
+              </button>
+            </div>
+            <textarea id="bulkPasteTextarea" rows="3" placeholder="Pega filas de Excel aquí (Nombre | Categoría | SKU | Precio | Costo | Ind | Alf | Ton)..."
+                      class="w-full bg-brandDark border border-brandBorder focus:border-brandGold rounded-lg p-2 text-[11px] font-mono text-white outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Barra de vista previa editable -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-white">Vista Previa de Carga</span>
+            <span id="bulkPreviewCountBadge" class="px-2 py-0.5 rounded-full bg-brandGold/15 text-brandGold font-mono text-[10px]">0 filas</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="addBulkProductRow()" class="px-3 py-1.5 rounded-lg bg-brandCard hover:bg-brandBorder border border-brandGold/40 text-brandGold font-semibold text-[11px] cursor-pointer">
+              <i class="fa-solid fa-plus mr-1"></i>Agregar Fila
+            </button>
+            <button type="button" onclick="clearBulkImportRows()" class="px-3 py-1.5 rounded-lg bg-brandCard hover:bg-rose-500/20 border border-brandBorder text-zinc-400 hover:text-rose-300 font-semibold text-[11px] cursor-pointer">
+              Limpiar Tabla
+            </button>
+          </div>
+        </div>
+
+        <div class="border border-brandBorder rounded-xl overflow-x-auto bg-brandDark/50">
+          <table class="w-full text-left text-[11px]">
+            <thead class="bg-brandCard text-brandMuted uppercase text-[10px] border-b border-brandBorder">
+              <tr>
+                <th class="p-2">Nombre *</th>
+                <th class="p-2">Categoría</th>
+                <th class="p-2">SKU (Auto si vacío)</th>
+                <th class="p-2 w-24">Precio $ *</th>
+                <th class="p-2 w-24">Costo $</th>
+                <th class="p-2 w-16 text-center">Ind.</th>
+                <th class="p-2 w-16 text-center">Alf.</th>
+                <th class="p-2 w-16 text-center">Ton.</th>
+                <th class="p-2 w-10 text-center"></th>
+              </tr>
+            </thead>
+            <tbody id="bulkImportPreviewBody" class="divide-y divide-brandBorder/50"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="p-4 bg-brandCard border-t border-brandBorder flex flex-col sm:flex-row items-center justify-between gap-2">
+        <span class="text-[11px] text-brandMuted">Si el SKU ya existe, el producto se actualizará; si es nuevo, se creará en inventario y Supabase.</span>
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button type="button" onclick="closeModal('bulkImportProductsModal')" class="px-4 py-2 text-xs text-brandMuted hover:text-white cursor-pointer">Cancelar</button>
+          <button type="button" id="btnConfirmBulkImport" onclick="confirmBulkImportProducts()" class="px-5 py-2.5 rounded-xl bg-brandGold hover:bg-brandGoldHover text-brandDark font-bold text-xs flex items-center gap-2 transition cursor-pointer">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span>Importar Productos</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -4637,30 +4733,131 @@
       });
     }
 
+    const ERP_PRODUCT_COLORS = [
+      'Negro',
+      'Café / Tabaco',
+      'Miel / Camel',
+      'Vino / Borgoña',
+      'Rojo',
+      'Azul Marino',
+      'Verde Olivo',
+      'Blanco / Hueso',
+      'Coñac',
+      'Multicolor / Otro'
+    ];
+    let erpProductPhotos = []; // Máximo 5: [{ url, color, name }]
+
+    function getStoredProductPhotosMap() {
+      try {
+        return JSON.parse(localStorage.getItem('vizantino_product_photos_v1') || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveStoredProductPhotos(prodId, photos) {
+      try {
+        const map = getStoredProductPhotosMap();
+        map[String(prodId)] = photos;
+        localStorage.setItem('vizantino_product_photos_v1', JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function renderERPProductPhotosList() {
+      const container = document.getElementById('erpProdImgPreviewContainer');
+      const counter = document.getElementById('erpProdPhotosCounter');
+      const base64Input = document.getElementById('erpProdImageBase64');
+      if (counter) counter.textContent = `${erpProductPhotos.length} / 5`;
+      if (base64Input) base64Input.value = erpProductPhotos[0]?.url || '';
+      if (!container) return;
+
+      if (erpProductPhotos.length === 0) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      container.classList.remove('hidden');
+      container.innerHTML = erpProductPhotos.map((photo, idx) => `
+        <div class="p-2.5 bg-brandDark rounded-xl border border-brandBorder flex items-center gap-3">
+          <img src="${photo.url}" alt="Foto ${idx + 1}" class="w-12 h-12 rounded-lg object-cover border border-brandBorder bg-black shrink-0">
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-white truncate">${idx === 0 ? 'Foto 1 (Principal)' : `Foto ${idx + 1}`}${photo.name ? ` · ${photo.name}` : ''}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-[10px] text-brandMuted shrink-0">Color:</label>
+              <select onchange="updateERPPhotoColor(${idx}, this.value)"
+                      class="flex-1 bg-brandCard border border-brandBorder focus:border-brandGold rounded-lg px-2 py-1 text-[11px] text-white outline-none">
+                ${ERP_PRODUCT_COLORS.map(c => `<option value="${c}" ${photo.color === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <button type="button" onclick="removeERPProductPhoto(${idx})" class="text-rose-400 hover:text-rose-300 p-2 text-xs shrink-0 cursor-pointer" title="Quitar foto">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>`).join('');
+    }
+
+    function updateERPPhotoColor(idx, colorVal) {
+      if (erpProductPhotos[idx]) {
+        erpProductPhotos[idx].color = colorVal;
+      }
+    }
+
+    function removeERPProductPhoto(idx) {
+      erpProductPhotos.splice(idx, 1);
+      renderERPProductPhotosList();
+    }
+
     async function handleERPImageFile(files) {
       if (!files || files.length === 0) return;
-      const file = files[0];
+      const availableSlots = 5 - erpProductPhotos.length;
+      if (availableSlots <= 0) {
+        alert('Ya alcanzaste el límite máximo de 5 fotografías por producto.');
+        return;
+      }
+      const filesToProcess = Array.from(files).slice(0, availableSlots);
+      if (files.length > availableSlots) {
+        alert(`Solo se cargaron ${availableSlots} foto(s) porque el máximo permitido es 5 por producto.`);
+      }
       try {
-        const base64 = await compressERPImageFile(file, 900, 900, 0.82);
-        document.getElementById('erpProdImageBase64').value = base64;
-        const previewImg = document.getElementById('erpProdImgPreview');
-        const previewContainer = document.getElementById('erpProdImgPreviewContainer');
-        const nameLabel = document.getElementById('erpProdImgName');
-        if (previewImg) previewImg.src = base64;
-        if (nameLabel) nameLabel.textContent = file.name || "Foto cargada";
-        if (previewContainer) previewContainer.classList.remove('hidden');
+        for (const file of filesToProcess) {
+          const base64 = await compressERPImageFile(file, 900, 900, 0.82);
+          const defaultColor = ERP_PRODUCT_COLORS[erpProductPhotos.length % ERP_PRODUCT_COLORS.length];
+          erpProductPhotos.push({
+            url: base64,
+            color: defaultColor,
+            name: file.name || `Foto ${erpProductPhotos.length + 1}`
+          });
+        }
+        renderERPProductPhotosList();
       } catch (err) {
         alert("Error procesando imagen: " + err.message);
+      } finally {
+        const fileInput = document.getElementById('erpProdFileInput');
+        if (fileInput) fileInput.value = '';
       }
     }
 
     function clearERPProductImage() {
-      const base64Input = document.getElementById('erpProdImageBase64');
-      const previewContainer = document.getElementById('erpProdImgPreviewContainer');
+      erpProductPhotos = [];
       const fileInput = document.getElementById('erpProdFileInput');
-      if (base64Input) base64Input.value = '';
-      if (previewContainer) previewContainer.classList.add('hidden');
       if (fileInput) fileInput.value = '';
+      renderERPProductPhotosList();
+    }
+
+    function openNewERPProductModal() {
+      document.getElementById('erpProductModalTitle').textContent = 'Registrar Nuevo Producto';
+      document.getElementById('erpProdId').value = '';
+      document.getElementById('erpProdName').value = '';
+      document.getElementById('erpProdCategory').value = 'Bolsos';
+      document.getElementById('erpProdSku').value = '';
+      document.getElementById('erpProdPrice').value = '';
+      document.getElementById('erpProdStock').value = '';
+      document.getElementById('erpProdDescription').value = '';
+      clearERPProductImage();
+      openModal('erpProductModal');
     }
 
     function editERPProductModal(id) {
@@ -4676,19 +4873,23 @@
       document.getElementById('erpProdStock').value = prod.stock || 0;
       document.getElementById('erpProdDescription').value = prod.description || '';
 
-      const base64Input = document.getElementById('erpProdImageBase64');
-      const previewContainer = document.getElementById('erpProdImgPreviewContainer');
-      const previewImg = document.getElementById('erpProdImgPreview');
-      const nameLabel = document.getElementById('erpProdImgName');
+      const storedMap = getStoredProductPhotosMap();
+      const savedGallery = Array.isArray(prod.gallery) && prod.gallery.length > 0
+        ? prod.gallery
+        : (Array.isArray(storedMap[String(prod.id)]) && storedMap[String(prod.id)].length > 0 ? storedMap[String(prod.id)] : null);
 
-      if (prod.image) {
-        base64Input.value = prod.image;
-        if (previewImg) previewImg.src = prod.image;
-        if (nameLabel) nameLabel.textContent = "Foto actual del producto";
-        if (previewContainer) previewContainer.classList.remove('hidden');
+      if (savedGallery) {
+        erpProductPhotos = savedGallery.slice(0, 5).map(p => ({
+          url: p.url || p,
+          color: p.color || 'Negro',
+          name: p.name || ''
+        }));
+      } else if (prod.image) {
+        erpProductPhotos = [{ url: prod.image, color: 'Negro', name: 'Foto actual' }];
       } else {
-        clearERPProductImage();
+        erpProductPhotos = [];
       }
+      renderERPProductPhotosList();
 
       openModal('erpProductModal');
     }
@@ -4703,7 +4904,8 @@
       const price = parseFloat(document.getElementById('erpProdPrice').value) || 0;
       const stock = parseInt(document.getElementById('erpProdStock').value, 10) || 0;
       const description = document.getElementById('erpProdDescription').value.trim();
-      const image = document.getElementById('erpProdImageBase64').value.trim() || 'https://vizantino.com/products/elite/elite-1.jpg';
+      const gallerySnapshot = erpProductPhotos.slice(0, 5).map(p => ({ url: p.url, color: p.color || 'Negro', name: p.name || '' }));
+      const image = gallerySnapshot[0]?.url || document.getElementById('erpProdImageBase64').value.trim() || 'https://vizantino.com/products/elite/elite-1.jpg';
 
       const submitBtn = document.getElementById('btnSaveERPProduct');
       if (submitBtn) {
@@ -4722,7 +4924,9 @@
             prod.price = price;
             prod.stock = stock;
             prod.image = image;
+            prod.gallery = gallerySnapshot;
             prod.description = description;
+            saveStoredProductPhotos(id, gallerySnapshot);
 
             if (supabaseClient) {
               await supabaseClient.from('products').update({
@@ -4754,10 +4958,12 @@
             stock_tonala: stock - (Math.floor(stock * 0.4) * 2),
             cost: price * 0.45,
             image,
+            gallery: gallerySnapshot,
             description,
             active: stock > 0
           };
           erpState.products.push(newProd);
+          saveStoredProductPhotos(newId, gallerySnapshot);
 
           if (supabaseClient) {
             await supabaseClient.from('products').insert({
@@ -4787,6 +4993,261 @@
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Guardar en Base de Datos</span>';
+        }
+      }
+    }
+
+    // === CARGA MASIVA DE PRODUCTOS ===
+    let bulkImportRows = [];
+
+    function openBulkImportProductsModal() {
+      bulkImportRows = [];
+      const ta = document.getElementById('bulkPasteTextarea');
+      const fileInp = document.getElementById('bulkCsvFileInput');
+      if (ta) ta.value = '';
+      if (fileInp) fileInp.value = '';
+      addBulkProductRow();
+      openModal('bulkImportProductsModal');
+    }
+
+    function addBulkProductRow(preset = null) {
+      bulkImportRows.push({
+        name: preset?.name || '',
+        category: preset?.category || 'Bolsos',
+        sku: preset?.sku || '',
+        price: preset?.price ?? '',
+        cost: preset?.cost ?? '',
+        ind: preset?.ind ?? 0,
+        alf: preset?.alf ?? 0,
+        ton: preset?.ton ?? 0,
+        description: preset?.description || ''
+      });
+      renderBulkImportPreviewTable();
+    }
+
+    function clearBulkImportRows() {
+      bulkImportRows = [];
+      renderBulkImportPreviewTable();
+    }
+
+    function removeBulkImportRow(idx) {
+      bulkImportRows.splice(idx, 1);
+      renderBulkImportPreviewTable();
+    }
+
+    function updateBulkRowField(idx, field, val) {
+      if (!bulkImportRows[idx]) return;
+      if (['price', 'cost', 'ind', 'alf', 'ton'].includes(field)) {
+        bulkImportRows[idx][field] = val === '' ? '' : Number(val);
+      } else {
+        bulkImportRows[idx][field] = val;
+      }
+    }
+
+    function renderBulkImportPreviewTable() {
+      const tbody = document.getElementById('bulkImportPreviewBody');
+      const badge = document.getElementById('bulkPreviewCountBadge');
+      if (badge) badge.textContent = `${bulkImportRows.length} fila(s)`;
+      if (!tbody) return;
+      if (bulkImportRows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-brandMuted">No hay filas cargadas. Sube un CSV, pega desde Excel o presiona "Agregar Fila".</td></tr>';
+        return;
+      }
+      const categories = ['Bolsos', 'Carteras', 'Crossbody', 'Mochilas', 'Accesorios'];
+      tbody.innerHTML = bulkImportRows.map((row, idx) => `
+        <tr class="hover:bg-brandCard/40">
+          <td class="p-1.5"><input type="text" value="${String(row.name || '').replace(/"/g, '&quot;')}" oninput="updateBulkRowField(${idx},'name',this.value)" placeholder="Nombre del producto" class="w-full min-w-[140px] bg-brandDark border border-brandBorder rounded px-2 py-1 text-white outline-none focus:border-brandGold"></td>
+          <td class="p-1.5">
+            <select onchange="updateBulkRowField(${idx},'category',this.value)" class="bg-brandDark border border-brandBorder rounded px-2 py-1 text-white outline-none">
+              ${categories.map(c => `<option value="${c}" ${String(row.category).toLowerCase() === c.toLowerCase() ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </td>
+          <td class="p-1.5"><input type="text" value="${String(row.sku || '').replace(/"/g, '&quot;')}" oninput="updateBulkRowField(${idx},'sku',this.value)" placeholder="Auto" class="w-28 bg-brandDark border border-brandBorder rounded px-2 py-1 font-mono text-white outline-none focus:border-brandGold"></td>
+          <td class="p-1.5"><input type="number" min="0" step="0.01" value="${row.price}" oninput="updateBulkRowField(${idx},'price',this.value)" placeholder="0.00" class="w-full bg-brandDark border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold"></td>
+          <td class="p-1.5"><input type="number" min="0" step="0.01" value="${row.cost}" oninput="updateBulkRowField(${idx},'cost',this.value)" placeholder="45%" class="w-full bg-brandDark border border-brandBorder rounded px-2 py-1 text-right font-mono text-white outline-none focus:border-brandGold"></td>
+          <td class="p-1.5"><input type="number" min="0" value="${row.ind}" oninput="updateBulkRowField(${idx},'ind',this.value)" class="w-full bg-brandDark border border-brandBorder rounded px-1.5 py-1 text-center font-mono text-white outline-none"></td>
+          <td class="p-1.5"><input type="number" min="0" value="${row.alf}" oninput="updateBulkRowField(${idx},'alf',this.value)" class="w-full bg-brandDark border border-brandBorder rounded px-1.5 py-1 text-center font-mono text-white outline-none"></td>
+          <td class="p-1.5"><input type="number" min="0" value="${row.ton}" oninput="updateBulkRowField(${idx},'ton',this.value)" class="w-full bg-brandDark border border-brandBorder rounded px-1.5 py-1 text-center font-mono text-white outline-none"></td>
+          <td class="p-1.5 text-center"><button type="button" onclick="removeBulkImportRow(${idx})" class="text-rose-400 hover:text-rose-300 p-1 cursor-pointer" title="Quitar fila"><i class="fa-solid fa-trash-can"></i></button></td>
+        </tr>`).join('');
+    }
+
+    function downloadBulkProductsTemplate() {
+      const csv = [
+        'nombre,categoria,sku,precio,costo,ind,alf,ton,descripcion',
+        'Bolsa Ejemplo Piel,Bolsos,VZ-BOL-901,2500,1125,3,2,1,Bolsa artesanal en piel genuina',
+        'Cartera Ejecutiva,Carteras,VZ-CAR-902,890,400,5,5,2,Cartera de piel vacuno'
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'plantilla_carga_masiva_vizantino.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function parseBulkLinesToRows(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) return [];
+      const parsed = [];
+      lines.forEach((line, idx) => {
+        const sep = line.includes('\t') ? '\t' : ',';
+        const cols = line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+        if (idx === 0 && /nombre|producto|name/i.test(cols[0] || '')) return; // omitir encabezado
+        if (!cols[0]) return;
+        parsed.push({
+          name: cols[0],
+          category: cols[1] || 'Bolsos',
+          sku: cols[2] || '',
+          price: parseFloat(cols[3]) || 0,
+          cost: cols[4] !== undefined && cols[4] !== '' ? (parseFloat(cols[4]) || 0) : '',
+          ind: parseInt(cols[5], 10) || 0,
+          alf: parseInt(cols[6], 10) || 0,
+          ton: parseInt(cols[7], 10) || 0,
+          description: cols[8] || ''
+        });
+      });
+      return parsed;
+    }
+
+    function handleBulkCsvFileUpload(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const rows = parseBulkLinesToRows(e.target?.result || '');
+        if (rows.length > 0) {
+          bulkImportRows = rows;
+          renderBulkImportPreviewTable();
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function parseBulkProductsFromTextarea() {
+      const text = document.getElementById('bulkPasteTextarea')?.value || '';
+      const rows = parseBulkLinesToRows(text);
+      if (rows.length === 0) {
+        alert('No se detectaron filas válidas. Asegúrate de incluir al menos el nombre del producto.');
+        return;
+      }
+      bulkImportRows = rows;
+      renderBulkImportPreviewTable();
+    }
+
+    async function confirmBulkImportProducts() {
+      const validRows = bulkImportRows.filter(r => String(r.name || '').trim() && Number(r.price) > 0);
+      if (validRows.length === 0) {
+        alert('Agrega al menos un producto válido con Nombre y Precio mayor a $0.');
+        return;
+      }
+
+      const btn = document.getElementById('btnConfirmBulkImport');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Importando...';
+      }
+
+      let createdCount = 0;
+      let updatedCount = 0;
+      let nextId = erpState.products.length > 0 ? Math.max(...erpState.products.map(p => Number(p.id) || 0)) + 1 : 1;
+
+      try {
+        for (const row of validRows) {
+          const name = String(row.name).trim();
+          const category = String(row.category || 'Bolsos').trim();
+          const price = Number(row.price) || 0;
+          const cost = row.cost !== '' && !isNaN(Number(row.cost)) ? Number(row.cost) : Number((price * 0.45).toFixed(2));
+          const ind = Math.max(0, parseInt(row.ind, 10) || 0);
+          const alf = Math.max(0, parseInt(row.alf, 10) || 0);
+          const ton = Math.max(0, parseInt(row.ton, 10) || 0);
+          const stock = ind + alf + ton;
+          const skuInput = String(row.sku || '').trim();
+
+          const existing = skuInput
+            ? erpState.products.find(p => String(p.sku || '').trim().toLowerCase() === skuInput.toLowerCase())
+            : null;
+
+          if (existing) {
+            existing.name = name;
+            existing.category = category;
+            existing.price = price;
+            existing.cost = cost;
+            existing.stock_independencia = ind;
+            existing.stock_alfareros = alf;
+            existing.stock_tonala = ton;
+            existing.stock = stock;
+            existing.active = stock > 0;
+            if (row.description) existing.description = row.description;
+
+            if (supabaseClient) {
+              await supabaseClient.from('products').update({
+                name,
+                category,
+                price,
+                stock,
+                stock_independencia: ind,
+                stock_alfareros: alf,
+                stock_tonala: ton,
+                description: existing.description || '',
+                active: stock > 0
+              }).eq('id', existing.id);
+            }
+            updatedCount++;
+          } else {
+            const newId = nextId++;
+            const sku = skuInput || `VZ-${category.substring(0, 3).toUpperCase()}-${String(newId).padStart(3, '0')}`;
+            const newProd = {
+              id: newId,
+              name,
+              category,
+              sku,
+              price,
+              cost,
+              stock,
+              stock_independencia: ind,
+              stock_alfareros: alf,
+              stock_tonala: ton,
+              image: 'https://vizantino.com/products/elite/elite-1.jpg',
+              description: row.description || '',
+              active: stock > 0
+            };
+            erpState.products.push(newProd);
+
+            if (supabaseClient) {
+              await supabaseClient.from('products').insert({
+                id: newId,
+                name,
+                category,
+                sku,
+                price,
+                stock,
+                stock_independencia: ind,
+                stock_alfareros: alf,
+                stock_tonala: ton,
+                image: newProd.image,
+                description: newProd.description,
+                active: stock > 0
+              });
+            }
+            createdCount++;
+          }
+        }
+
+        renderInventory();
+        if (typeof renderDashboard === 'function') renderDashboard();
+        closeModal('bulkImportProductsModal');
+        alert(`Carga masiva completada: ${createdCount} producto(s) creado(s) y ${updatedCount} actualizado(s).`);
+      } catch (err) {
+        console.error('Error en carga masiva:', err);
+        alert('Ocurrió un error al importar productos: ' + (err?.message || err));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Importar Productos</span>';
         }
       }
     }
