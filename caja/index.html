@@ -483,7 +483,7 @@
       <div class="p-4 bg-[#1e1510] border-b border-brandBorder flex justify-between items-center">
         <div>
           <h3 class="font-serif font-bold text-base text-white">Finalizar Venta Mostrador</h3>
-          <p class="text-[11px] text-brandMuted">Método de pago (Efectivo o Tarjeta)</p>
+          <p class="text-[11px] text-brandMuted">Método de pago (Efectivo, Tarjeta o Certificado)</p>
         </div>
         <button onclick="closeModal('paymentModal')" class="text-brandMuted hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
@@ -495,10 +495,10 @@
           <span class="font-serif font-bold text-3xl text-emerald-400 mt-1 block" id="modalPaymentTotalText">$0.00</span>
         </div>
 
-        <!-- Selector de Métodos de Pago: EFECTIVO o TARJETA -->
+        <!-- Selector de Métodos de Pago: EFECTIVO, TARJETA o CERTIFICADO -->
         <div>
           <label class="block text-[11px] uppercase tracking-wider text-brandGoldLight mb-2 font-semibold">Selecciona Método de Pago</label>
-          <div class="grid grid-cols-2 gap-3" id="paymentMethodButtons">
+          <div class="grid grid-cols-3 gap-2.5" id="paymentMethodButtons">
             <!-- Botón Efectivo -->
             <button 
               type="button" 
@@ -507,7 +507,7 @@
               data-method="EFECTIVO"
             >
               <i class="fa-solid fa-money-bill-wave text-xl text-emerald-400"></i>
-              <span class="text-sm">Efectivo</span>
+              <span class="text-xs sm:text-sm">Efectivo</span>
             </button>
 
             <!-- Botón Tarjeta (Débito / Crédito) -->
@@ -518,7 +518,18 @@
               data-method="TARJETA"
             >
               <i class="fa-solid fa-credit-card text-xl text-brandGold"></i>
-              <span class="text-sm">Tarjeta</span>
+              <span class="text-xs sm:text-sm">Tarjeta</span>
+            </button>
+
+            <!-- Botón Certificado de Regalo -->
+            <button 
+              type="button" 
+              onclick="selectPaymentMethod('CERTIFICADO')" 
+              class="pay-method-btn p-3 rounded-2xl border-2 border-brandBorder bg-[#0d0907] text-zinc-400 hover:text-white font-medium text-xs flex flex-col items-center justify-center gap-1.5 transition" 
+              data-method="CERTIFICADO"
+            >
+              <i class="fa-solid fa-gift text-xl text-sky-400"></i>
+              <span class="text-xs sm:text-sm">Certificado</span>
             </button>
           </div>
         </div>
@@ -573,6 +584,87 @@
           <div>
             <label class="block text-[11px] uppercase tracking-wider text-brandGoldLight mb-1 font-semibold">Folio de Autorización o Últimos 4 Dígitos (Opcional)</label>
             <input type="text" id="cardAuthInput" placeholder="Ej. Auth-58392 / Term 01" class="w-full bg-[#1a120e] border border-brandBorder text-white text-xs rounded-xl px-3 py-2.5 outline-none focus:border-brandGold">
+          </div>
+        </div>
+
+        <!-- Sección de Pago con Certificado de Regalo -->
+        <div id="giftCertificatePaySection" class="hidden p-4 rounded-2xl bg-[#0d0907] border border-sky-500/40 space-y-3">
+          <div>
+            <label for="certBarcodePayInput" class="block text-[11px] uppercase tracking-wider text-sky-300 mb-1.5 font-semibold">
+              <i class="fa-solid fa-barcode mr-1"></i> Código de Barras del Certificado
+            </label>
+            <div class="flex gap-2">
+              <input type="text" id="certBarcodePayInput" onkeydown="if(event.key==='Enter'){event.preventDefault();lookupGiftCertForPayment();}" placeholder="Escanea o escribe el código (ej. CERT-...)" class="flex-1 bg-[#1a120e] border border-brandBorder focus:border-sky-400 text-white text-xs font-mono rounded-xl px-3 py-2.5 outline-none">
+              <button type="button" onclick="lookupGiftCertForPayment()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs transition shrink-0">
+                Validar
+              </button>
+            </div>
+            <div id="certLookupStatus" class="hidden mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border"></div>
+          </div>
+
+          <div class="flex justify-between items-center pt-1">
+            <label for="certValuePayInput" class="text-[11px] text-brandGoldLight font-semibold">Valor del Certificado ($ MXN):</label>
+            <div class="flex items-center space-x-1">
+              <span class="text-sky-400 font-bold text-sm">$</span>
+              <input type="number" id="certValuePayInput" min="0" step="10" oninput="recalculateCertificatePayment()" placeholder="0.00" class="w-32 bg-[#1a120e] border border-brandBorder text-right text-white font-bold text-sm px-3 py-1.5 rounded-lg outline-none focus:border-sky-400">
+            </div>
+          </div>
+
+          <!-- Validación de cobertura o diferencia -->
+          <div id="certBalanceSummary" class="p-3 rounded-xl bg-[#17100c] border border-brandBorder space-y-1.5 text-xs">
+            <div class="flex justify-between text-zinc-300">
+              <span>Cubre Certificado:</span>
+              <strong id="certCoveredText" class="text-sky-300 font-mono">$0.00</strong>
+            </div>
+            <div class="flex justify-between items-center pt-1 border-t border-brandBorder/60">
+              <span id="certDiffLabel" class="font-bold text-amber-300">Diferencia a Pagar:</span>
+              <strong id="certDiffAmountText" class="text-lg font-mono text-amber-400">$0.00</strong>
+            </div>
+            <div id="certFullCoverBadge" class="hidden mt-1.5 p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold text-center">
+              <i class="fa-solid fa-circle-check mr-1"></i> Total cubierto con el Certificado de Regalo
+            </div>
+          </div>
+
+          <!-- Pago de diferencia cuando el certificado no cubre el total -->
+          <div id="certDiffPaymentBox" class="hidden pt-2 border-t border-brandBorder space-y-2.5">
+            <label class="block text-[11px] uppercase tracking-wider text-amber-300 font-semibold">¿Con qué se pagará la diferencia?</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnCertDiffCash" onclick="selectCertDiffMethod('EFECTIVO')" class="py-2 px-3 rounded-xl border-2 border-brandGold bg-brandGold/15 text-brandGold font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-money-bill-wave text-emerald-400"></i> Efectivo
+              </button>
+              <button type="button" id="btnCertDiffCard" onclick="selectCertDiffMethod('TARJETA')" class="py-2 px-3 rounded-xl border-2 border-brandBorder bg-[#1a120e] text-zinc-400 hover:text-white font-medium text-xs flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-credit-card text-brandGold"></i> Tarjeta
+              </button>
+            </div>
+
+            <div id="certDiffCashFields" class="p-3 rounded-xl bg-[#17100c] border border-brandBorder space-y-2">
+              <div class="flex justify-between items-center">
+                <label class="text-[11px] text-zinc-300">Efectivo Recibido:</label>
+                <div class="flex items-center gap-1">
+                  <span class="text-brandGold font-bold">$</span>
+                  <input type="number" id="certDiffCashReceivedInput" oninput="recalculateCertificatePayment()" step="10" class="w-24 bg-[#1a120e] border border-brandBorder text-right text-white font-bold text-xs px-2.5 py-1.5 rounded-lg outline-none focus:border-brandGold">
+                  <button type="button" onclick="setCertDiffCashExact()" class="px-2 py-1 rounded bg-[#1e1510] text-[10px] text-emerald-400 hover:bg-emerald-500 hover:text-white font-mono">Exacto</button>
+                </div>
+              </div>
+              <div class="flex justify-between items-center text-[11px]">
+                <span class="text-brandMuted">Cambio de diferencia:</span>
+                <strong id="certDiffCashChangeText" class="text-emerald-400 font-mono text-sm">$0.00</strong>
+              </div>
+            </div>
+
+            <div id="certDiffCardFields" class="hidden p-3 rounded-xl bg-[#17100c] border border-brandBorder space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-[#1a120e] border border-brandBorder cursor-pointer">
+                  <input type="radio" name="certDiffCardTypeRadio" value="Débito" checked class="accent-brandGold">
+                  <span class="text-xs text-white">Débito</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-[#1a120e] border border-brandBorder cursor-pointer">
+                  <input type="radio" name="certDiffCardTypeRadio" value="Crédito" class="accent-brandGold">
+                  <span class="text-xs text-white">Crédito</span>
+                </label>
+              </div>
+              <input type="text" id="certDiffCardAuthInput" placeholder="Folio de Autorización / Últimos 4 dígitos (Opcional)" class="w-full bg-[#1a120e] border border-brandBorder text-white text-xs rounded-lg px-2.5 py-2 outline-none focus:border-brandGold">
+            </div>
           </div>
         </div>
       </div>
@@ -2073,13 +2165,31 @@
       }
     }
 
-    // 4. Modal de Pago Exclusivo: Efectivo o Tarjeta
+    // 4. Modal de Pago: Efectivo, Tarjeta o Certificado de Regalo
+    let activeCertDiffMethod = 'EFECTIVO';
+    let matchedPaymentCertificate = null;
+
     function openPaymentModal() {
       if (cart.length === 0) return;
       const totalAmount = getCartNetTotal();
       document.getElementById('modalPaymentTotalText').textContent = `$${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
       document.getElementById('cashReceivedInput').value = totalAmount;
       calculateChange();
+
+      // Resetear campos de pago con certificado
+      matchedPaymentCertificate = null;
+      const certCodeEl = document.getElementById('certBarcodePayInput');
+      const certValEl = document.getElementById('certValuePayInput');
+      const certStatusEl = document.getElementById('certLookupStatus');
+      const certDiffCashEl = document.getElementById('certDiffCashReceivedInput');
+      const certDiffAuthEl = document.getElementById('certDiffCardAuthInput');
+      if (certCodeEl) certCodeEl.value = '';
+      if (certValEl) certValEl.value = '';
+      if (certStatusEl) { certStatusEl.className = 'hidden'; certStatusEl.textContent = ''; }
+      if (certDiffCashEl) certDiffCashEl.value = '';
+      if (certDiffAuthEl) certDiffAuthEl.value = '';
+      selectCertDiffMethod('EFECTIVO');
+
       selectPaymentMethod('EFECTIVO');
       document.getElementById('paymentModal').classList.remove('hidden');
     }
@@ -2096,13 +2206,133 @@
 
       const cashSection = document.getElementById('cashChangeSection');
       const cardSection = document.getElementById('cardSection');
+      const certSection = document.getElementById('giftCertificatePaySection');
 
-      if (method === 'EFECTIVO') {
-        cashSection.classList.remove('hidden');
-        cardSection.classList.add('hidden');
+      if (cashSection) cashSection.classList.toggle('hidden', method !== 'EFECTIVO');
+      if (cardSection) cardSection.classList.toggle('hidden', method !== 'TARJETA');
+      if (certSection) certSection.classList.toggle('hidden', method !== 'CERTIFICADO');
+
+      if (method === 'CERTIFICADO') {
+        recalculateCertificatePayment();
+        setTimeout(() => {
+          const certInput = document.getElementById('certBarcodePayInput');
+          if (certInput) certInput.focus();
+        }, 80);
+      }
+    }
+
+    function lookupGiftCertForPayment() {
+      const codeInput = document.getElementById('certBarcodePayInput');
+      const valInput = document.getElementById('certValuePayInput');
+      const statusEl = document.getElementById('certLookupStatus');
+      const rawCode = (codeInput?.value || '').trim();
+      if (!rawCode) {
+        if (statusEl) {
+          statusEl.className = 'mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border bg-amber-500/10 border-amber-500/40 text-amber-300';
+          statusEl.textContent = 'Escanea o ingresa el código de barras del certificado.';
+        }
+        return;
+      }
+
+      const normalized = rawCode.replace(/'/g, '-').toUpperCase();
+      if (codeInput) codeInput.value = normalized;
+      const found = findVoucherByCode(normalized);
+      matchedPaymentCertificate = found;
+
+      if (found) {
+        if (found.status === 'CANJEADO') {
+          if (statusEl) {
+            statusEl.className = 'mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border bg-red-500/15 border-red-500/40 text-red-300';
+            statusEl.textContent = `Este certificado (${found.code}) ya fue canjeado en el ticket ${found.usedInFolio || ''}.`;
+          }
+          if (valInput) valInput.value = 0;
+        } else {
+          const amt = Number(found.amount) || 0;
+          if (valInput) valInput.value = amt;
+          if (statusEl) {
+            statusEl.className = 'mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border bg-emerald-500/15 border-emerald-500/40 text-emerald-300';
+            statusEl.textContent = `Certificado válido (${found.code}) · Saldo: $${amt.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN${found.recipient ? ` · ${found.recipient}` : ''}`;
+          }
+        }
       } else {
-        cashSection.classList.add('hidden');
-        cardSection.classList.remove('hidden');
+        if (statusEl) {
+          statusEl.className = 'mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border bg-sky-500/15 border-sky-500/40 text-sky-300';
+          statusEl.textContent = 'Código leído. Indica el valor del certificado en el campo de abajo.';
+        }
+        if (valInput) valInput.focus();
+      }
+      recalculateCertificatePayment();
+    }
+
+    function selectCertDiffMethod(diffMethod) {
+      activeCertDiffMethod = diffMethod;
+      const btnCash = document.getElementById('btnCertDiffCash');
+      const btnCard = document.getElementById('btnCertDiffCard');
+      const cashFields = document.getElementById('certDiffCashFields');
+      const cardFields = document.getElementById('certDiffCardFields');
+      if (btnCash && btnCard) {
+        if (diffMethod === 'EFECTIVO') {
+          btnCash.className = 'py-2 px-3 rounded-xl border-2 border-brandGold bg-brandGold/15 text-brandGold font-bold text-xs flex items-center justify-center gap-1.5 transition';
+          btnCard.className = 'py-2 px-3 rounded-xl border-2 border-brandBorder bg-[#1a120e] text-zinc-400 hover:text-white font-medium text-xs flex items-center justify-center gap-1.5 transition';
+        } else {
+          btnCard.className = 'py-2 px-3 rounded-xl border-2 border-brandGold bg-brandGold/15 text-brandGold font-bold text-xs flex items-center justify-center gap-1.5 transition';
+          btnCash.className = 'py-2 px-3 rounded-xl border-2 border-brandBorder bg-[#1a120e] text-zinc-400 hover:text-white font-medium text-xs flex items-center justify-center gap-1.5 transition';
+        }
+      }
+      if (cashFields) cashFields.classList.toggle('hidden', diffMethod !== 'EFECTIVO');
+      if (cardFields) cardFields.classList.toggle('hidden', diffMethod !== 'TARJETA');
+      recalculateCertificatePayment();
+    }
+
+    function setCertDiffCashExact() {
+      const total = getCartNetTotal();
+      const certVal = parseFloat(document.getElementById('certValuePayInput')?.value) || 0;
+      const diff = Math.max(0, total - certVal);
+      const input = document.getElementById('certDiffCashReceivedInput');
+      if (input) input.value = diff.toFixed(2);
+      recalculateCertificatePayment();
+    }
+
+    function recalculateCertificatePayment() {
+      const total = getCartNetTotal();
+      const certVal = Math.max(0, parseFloat(document.getElementById('certValuePayInput')?.value) || 0);
+      const covered = Math.min(total, certVal);
+      const diff = Math.max(0, total - certVal);
+      const remainingCert = Math.max(0, certVal - total);
+
+      const coveredEl = document.getElementById('certCoveredText');
+      const diffLabelEl = document.getElementById('certDiffLabel');
+      const diffAmountEl = document.getElementById('certDiffAmountText');
+      const fullCoverBadge = document.getElementById('certFullCoverBadge');
+      const diffBox = document.getElementById('certDiffPaymentBox');
+
+      if (coveredEl) coveredEl.textContent = `$${covered.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+      if (diffAmountEl) diffAmountEl.textContent = `$${diff.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+
+      if (certVal > 0 && diff === 0) {
+        if (diffLabelEl) diffLabelEl.textContent = 'Diferencia a Pagar:';
+        if (fullCoverBadge) {
+          fullCoverBadge.classList.remove('hidden');
+          fullCoverBadge.innerHTML = remainingCert > 0
+            ? `<i class="fa-solid fa-circle-check mr-1"></i> Total cubierto · Saldo restante en certificado: $${remainingCert.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`
+            : `<i class="fa-solid fa-circle-check mr-1"></i> Total cubierto al 100% con el Certificado de Regalo`;
+        }
+        if (diffBox) diffBox.classList.add('hidden');
+      } else {
+        if (fullCoverBadge) fullCoverBadge.classList.add('hidden');
+        if (diff > 0 && certVal > 0) {
+          if (diffBox) diffBox.classList.remove('hidden');
+          const diffCashInput = document.getElementById('certDiffCashReceivedInput');
+          if (diffCashInput && !diffCashInput.value) {
+            diffCashInput.value = diff.toFixed(2);
+          }
+          const cashRec = parseFloat(diffCashInput?.value) || 0;
+          const cashChange = Math.max(0, cashRec - diff);
+          const changeEl = document.getElementById('certDiffCashChangeText');
+          if (changeEl) changeEl.textContent = `$${cashChange.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+        } else {
+          if (diffBox) diffBox.classList.add('hidden');
+        }
       }
     }
 
@@ -2144,13 +2374,66 @@
       const total = getCartNetTotal();
       const customer = 'Venta de Mostrador';
       const includeGiftTicket = !!document.getElementById('requireGiftTicketCheckbox')?.checked;
-      const folio = `TK-${new Date().getFullYear()}-${ticketCounter++}`;
 
       let methodDetail = activePaymentMethod;
+      let receivedAmount = total;
+      let authDetail = '';
+      let certPaymentMeta = null;
+
       if (activePaymentMethod === 'TARJETA') {
         const cardType = document.querySelector('input[name="cardTypeRadio"]:checked')?.value || 'Débito';
         methodDetail = `Tarjeta (${cardType})`;
+        authDetail = (document.getElementById('cardAuthInput')?.value || '').trim();
+      } else if (activePaymentMethod === 'EFECTIVO') {
+        receivedAmount = parseFloat(document.getElementById('cashReceivedInput')?.value) || total;
+      } else if (activePaymentMethod === 'CERTIFICADO') {
+        const rawCertCode = (document.getElementById('certBarcodePayInput')?.value || '').trim().replace(/'/g, '-').toUpperCase();
+        const certVal = Math.max(0, parseFloat(document.getElementById('certValuePayInput')?.value) || 0);
+        if (!rawCertCode) {
+          await vpAlert('Lee o ingresa el código de barras del Certificado de Regalo.', 'Certificado Requerido', 'warning');
+          return;
+        }
+        if (certVal <= 0) {
+          await vpAlert('Indica un valor válido mayor a $0.00 para el Certificado de Regalo.', 'Valor Inválido', 'warning');
+          return;
+        }
+        const registeredCert = findVoucherByCode(rawCertCode);
+        if (registeredCert && registeredCert.status === 'CANJEADO') {
+          await vpAlert(`El certificado ${registeredCert.code} ya fue canjeado en el ticket ${registeredCert.usedInFolio || ''}.`, 'Certificado Ya Canjeado', 'warning');
+          return;
+        }
+
+        const diff = Math.max(0, total - certVal);
+        if (diff > 0) {
+          if (activeCertDiffMethod === 'EFECTIVO') {
+            const diffReceived = parseFloat(document.getElementById('certDiffCashReceivedInput')?.value) || 0;
+            if (diffReceived < diff) {
+              await vpAlert(`El efectivo recibido ($${diffReceived.toFixed(2)}) es menor a la diferencia a pagar ($${diff.toFixed(2)}).`, 'Monto Insuficiente', 'warning');
+              return;
+            }
+            receivedAmount = diffReceived;
+            methodDetail = `Certificado (${rawCertCode}) + Efectivo ($${diff.toFixed(2)})`;
+          } else {
+            const diffCardType = document.querySelector('input[name="certDiffCardTypeRadio"]:checked')?.value || 'Débito';
+            authDetail = (document.getElementById('certDiffCardAuthInput')?.value || '').trim();
+            receivedAmount = diff;
+            methodDetail = `Certificado (${rawCertCode}) + Tarjeta (${diffCardType}) ($${diff.toFixed(2)})`;
+          }
+        } else {
+          receivedAmount = certVal;
+          methodDetail = `Certificado (${rawCertCode})`;
+        }
+
+        certPaymentMeta = {
+          code: rawCertCode,
+          value: certVal,
+          applied: Math.min(total, certVal),
+          diff,
+          diffMethod: diff > 0 ? activeCertDiffMethod : null
+        };
       }
+
+      const folio = `TK-${new Date().getFullYear()}-${ticketCounter++}`;
 
       // Identificar sucursal activa del vendedor
       const activeBranch = (posUser && posUser.branch) ? posUser.branch : 'Independencia';
@@ -2213,8 +2496,9 @@
         total,
         method: methodDetail,
         items: cart.map(i => ({ ...i })),
-        received: methodDetail === 'EFECTIVO' ? (parseFloat(document.getElementById('cashReceivedInput')?.value) || total) : total,
-        auth: methodDetail.includes('Tarjeta') ? (document.getElementById('cardAuthInput')?.value || '').trim() : '',
+        received: receivedAmount,
+        auth: authDetail,
+        certPayment: certPaymentMeta,
         dateStr: `${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}`,
         branch: branchName,
         address: getStoreAddressForBranch(branchName),
@@ -2245,6 +2529,24 @@
       // Si se aplicó un Vale Electrónico, marcarlo como canjeado y limpiar crédito
       if (activeGiftCredit && activeGiftCredit.type === 'VOUCHER') {
         markGiftVoucherRedeemed(activeGiftCredit.code, folio);
+      }
+      // Si se pagó con Certificado de Regalo, marcarlo canjeado o actualizar saldo restante
+      if (certPaymentMeta) {
+        const list = getGiftVouchers();
+        const idx = list.findIndex(v => compactAlnumCode(v.code) === compactAlnumCode(certPaymentMeta.code));
+        if (idx >= 0) {
+          const remaining = Math.max(0, (Number(certPaymentMeta.value) || 0) - total);
+          if (remaining <= 0.01) {
+            list[idx].status = 'CANJEADO';
+            list[idx].usedInFolio = folio;
+            list[idx].redeemedAt = new Date().toISOString();
+          } else {
+            list[idx].amount = Number(remaining.toFixed(2));
+            list[idx].lastUsedInFolio = folio;
+            showCajaToast(`Certificado ${list[idx].code} aplicado. Saldo restante: $${list[idx].amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`, 'info');
+          }
+          saveGiftVouchers(list);
+        }
       }
       activeGiftCredit = null;
       manualDiscount = { type: 'amount', value: 0 };
@@ -2345,12 +2647,24 @@
       y += 4;
 
       if (method === 'EFECTIVO') {
-        const received = parseFloat(document.getElementById('cashReceivedInput').value) || total;
+        const received = parseFloat(document.getElementById('cashReceivedInput')?.value) || total;
         const change = Math.max(0, received - total);
         doc.text(`Efectivo Recibido: $${received.toFixed(2)}`, 5, y);
         y += 3.5;
         doc.text(`Cambio: $${change.toFixed(2)}`, 5, y);
         y += 4;
+      } else if (method.startsWith('Certificado') && lastCompletedSale && lastCompletedSale.folio === folio && lastCompletedSale.certPayment) {
+        const cp = lastCompletedSale.certPayment;
+        doc.text(`Certificado Aplicado: $${cp.applied.toFixed(2)}`, 5, y);
+        y += 3.5;
+        if (cp.diff > 0 && cp.diffMethod === 'EFECTIVO') {
+          const diffChg = Math.max(0, (lastCompletedSale.received || cp.diff) - cp.diff);
+          doc.text(`Diferencia Efectivo: $${cp.diff.toFixed(2)} | Cambio: $${diffChg.toFixed(2)}`, 5, y);
+          y += 4;
+        } else if (lastCompletedSale.auth) {
+          doc.text(`Aut/Ref: ${lastCompletedSale.auth}`, 5, y);
+          y += 4;
+        }
       } else if (method.includes('Tarjeta')) {
         const auth = (document.getElementById('cardAuthInput')?.value || '').trim();
         if (auth) {
@@ -2934,6 +3248,16 @@
         const received = parseFloat(document.getElementById('cashReceivedInput')?.value) || total;
         const change = Math.max(0, received - total);
         payDetailsHtml += `<div>Recibido: $${received.toFixed(2)} | Cambio: $${change.toFixed(2)}</div>`;
+      } else if (method.startsWith('Certificado') && lastCompletedSale && lastCompletedSale.folio === folio && lastCompletedSale.certPayment) {
+        const cp = lastCompletedSale.certPayment;
+        payDetailsHtml += `<div>Certificado (${cp.code}): $${cp.applied.toFixed(2)}</div>`;
+        if (cp.diff > 0 && cp.diffMethod === 'EFECTIVO') {
+          const diffRec = Number(lastCompletedSale.received) || cp.diff;
+          const diffChg = Math.max(0, diffRec - cp.diff);
+          payDetailsHtml += `<div>Dif. Efectivo: $${diffRec.toFixed(2)} | Cambio: $${diffChg.toFixed(2)}</div>`;
+        } else if (lastCompletedSale.auth) {
+          payDetailsHtml += `<div>Aut/Ref: ${lastCompletedSale.auth}</div>`;
+        }
       } else if (method.includes('Tarjeta')) {
         const auth = (document.getElementById('cardAuthInput')?.value || '').trim();
         if (auth) payDetailsHtml += `<div>Aut/Ref: ${auth}</div>`;
@@ -3129,6 +3453,14 @@
         if (sale.method === 'EFECTIVO') {
           const change = Math.max(0, sale.received - sale.total);
           html += `<div>Recibido: $${sale.received.toFixed(2)} | Cambio: <strong>$${change.toFixed(2)}</strong></div>`;
+        } else if (sale.certPayment) {
+          html += `<div>Certificado aplicado: <strong>$${Number(sale.certPayment.applied || 0).toFixed(2)}</strong></div>`;
+          if (sale.certPayment.diff > 0 && sale.certPayment.diffMethod === 'EFECTIVO') {
+            const diffChg = Math.max(0, Number(sale.received || 0) - sale.certPayment.diff);
+            html += `<div>Dif. Efectivo: $${Number(sale.received || 0).toFixed(2)} | Cambio: <strong>$${diffChg.toFixed(2)}</strong></div>`;
+          } else if (sale.auth) {
+            html += `<div>Aut/Ref: <strong>${sale.auth}</strong></div>`;
+          }
         } else if (sale.auth) {
           html += `<div>Aut/Ref: <strong>${sale.auth}</strong></div>`;
         }
@@ -3919,10 +4251,23 @@
       let cardTotal = 0;
       let cardDebitTotal = 0;
       let cardCreditTotal = 0;
+      let certTotal = 0;
       active.forEach(s => {
         const mUpper = String(s.method || '').toUpperCase();
         const amt = Number(s.total) || 0;
-        if (mUpper.includes('EFECTIVO')) {
+        if (s.certPayment) {
+          certTotal += Number(s.certPayment.applied) || 0;
+          const diffAmt = Number(s.certPayment.diff) || 0;
+          if (diffAmt > 0) {
+            if (s.certPayment.diffMethod === 'EFECTIVO') {
+              cashTotal += diffAmt;
+            } else if (s.certPayment.diffMethod === 'TARJETA') {
+              cardTotal += diffAmt;
+              if (mUpper.includes('CRÉDITO') || mUpper.includes('CREDITO')) cardCreditTotal += diffAmt;
+              else cardDebitTotal += diffAmt;
+            }
+          }
+        } else if (mUpper.includes('EFECTIVO')) {
           cashTotal += amt;
         } else {
           cardTotal += amt;
@@ -3938,7 +4283,8 @@
         cardTotal,
         cardDebitTotal,
         cardCreditTotal,
-        netTotal: cashTotal + cardTotal,
+        certTotal,
+        netTotal: cashTotal + cardTotal + certTotal,
         returnedCount: returned.length,
         returnedTotal
       };
