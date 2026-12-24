@@ -434,14 +434,14 @@
           </div>
         </div>
 
-        <!-- Opción de Venta Compartida (50% / 50%) -->
+        <!-- Opción de Venta Compartida -->
         <div class="p-2.5 rounded-xl bg-[#140e0b] border border-brandBorder hover:border-brandGold/40 transition space-y-2">
           <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <div class="flex items-center gap-2">
               <i class="fa-solid fa-user-group text-sky-400 text-sm"></i>
               <div>
                 <span class="text-xs font-semibold text-white block leading-tight">Venta Compartida</span>
-                <span class="text-[10px] text-brandMuted">Dividir venta con otro empleado (50% / 50%)</span>
+                <span class="text-[10px] text-brandMuted">Dividir venta con otro empleado</span>
               </div>
             </div>
             <input type="checkbox" id="sharedSaleCheckbox" onchange="toggleSharedSaleUI(this.checked)" class="w-4 h-4 accent-sky-500 rounded cursor-pointer">
@@ -2139,7 +2139,7 @@
         return;
       }
       const baseSeller = posUser ? posUser.name : 'Ventas Mostrador';
-      const sellerDisplay = sharedWith ? `${baseSeller} + ${sharedWith} (50/50)` : baseSeller;
+      const sellerDisplay = sharedWith ? `${baseSeller} + ${sharedWith}` : baseSeller;
 
       const total = getCartNetTotal();
       const customer = 'Venta de Mostrador';
