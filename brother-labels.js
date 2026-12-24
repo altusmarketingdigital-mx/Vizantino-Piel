@@ -191,10 +191,9 @@
     const sku = prod.sku || ('VZ-' + prod.id);
     const priceText = `$${Number(prod.price || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
     const isMini = preset.heightMm <= 18;
-    const logoRel = window.location.pathname.includes('/system') || window.location.pathname.includes('/caja') ? '../logo-gold.png' : 'logo-gold.png';
-    const logoUrl = new URL(logoRel, window.location.href).href;
+    const logoUrl = new URL('/logo-gold.png', window.location.origin).href;
     const logoHtml = showBrand
-      ? `<img src="${logoUrl}" alt="Vizantino Piel" style="height:${isMini ? 11 : 16}px;max-width:58%;object-fit:contain;display:block;filter:grayscale(100%) contrast(450%) brightness(0.1);" onerror="this.outerHTML='<span>VIZANTINO PIEL</span>'">`
+      ? `<img src="${logoUrl}" alt="Vizantino Piel" style="height:${isMini ? 13 : 18}px;max-width:60%;object-fit:contain;display:block;filter:grayscale(100%) contrast(450%) brightness(0.1);" onerror="this.outerHTML='<span>VIZANTINO PIEL</span>'">`
       : `<span>${sku}</span>`;
 
     return `
