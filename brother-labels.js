@@ -193,17 +193,17 @@
     const isMini = preset.heightMm <= 18;
     const logoUrl = new URL('/logo-gold.png', window.location.origin).href;
     const logoHtml = showBrand
-      ? `<img src="${logoUrl}" alt="Vizantino Piel" style="height:${isMini ? 13 : 18}px;max-width:60%;object-fit:contain;display:block;filter:grayscale(100%) contrast(450%) brightness(0.1);" onerror="this.outerHTML='<span>VIZANTINO PIEL</span>'">`
-      : `<span>${sku}</span>`;
+      ? `<img src="${logoUrl}" alt="Vizantino Piel" style="height:${isMini ? 12 : 18}px;max-width:75%;object-fit:contain;display:block;margin:0 auto;filter:grayscale(100%) contrast(500%) brightness(0.08);" onerror="this.outerHTML='<span style=&quot;letter-spacing:1px;font-size:9px;&quot;>VIZANTINO PIEL</span>'">`
+      : `<span style="font-size:8px;letter-spacing:0.6px;">${sku}</span>`;
 
     return `
-      <div style="width:${preset.widthMm - 4}mm;height:${preset.heightMm - 2}mm;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-family:Arial,Helvetica,sans-serif;color:#000;font-weight:700;overflow:hidden;box-sizing:border-box;padding:0.5mm 1mm;">
-        <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:${isMini ? 7 : 9}px;line-height:1.1;">
-          <div style="display:flex;align-items:center;min-width:0;">${logoHtml}</div>
-          <span style="font-size:${preset.fontSizePrice}px;white-space:nowrap;">${showPrice ? priceText : ''}</span>
+      <div style="width:${preset.widthMm - 6}mm;height:${preset.heightMm - 2}mm;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-family:Arial,Helvetica,sans-serif;color:#000;font-weight:700;overflow:hidden;box-sizing:border-box;padding:1mm 1.5mm;">
+        <div style="width:100%;border-bottom:1px solid #000;padding-bottom:1.5px;display:flex;justify-content:center;align-items:center;">
+          ${logoHtml}
         </div>
-        <div style="width:100%;font-size:${preset.fontSizeName}px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-          ${String(prod.name || '')}
+        <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:4px;padding:1px 0;">
+          <span style="font-size:${preset.fontSizeName}px;line-height:1.1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;">${String(prod.name || '')}</span>
+          ${showPrice ? `<span style="font-size:${preset.fontSizePrice}px;line-height:1;background:#000;color:#fff;padding:2px 5px;border-radius:3px;white-space:nowrap;flex-shrink:0;">${priceText}</span>` : ''}
         </div>
         <div style="width:100%;display:flex;justify-content:center;align-items:center;">
           ${barcodeSvg}
