@@ -7406,6 +7406,19 @@
       }
     }
 
+    function toggleModalUserPassword() {
+      const inp = document.getElementById('modalUserPassword');
+      const icon = document.getElementById('modalUserPassEyeIcon');
+      if (!inp) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (icon) { icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash'); }
+      } else {
+        inp.type = 'password';
+        if (icon) { icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); }
+      }
+    }
+
     function editUserERP(email) {
       const user = erpState.users.find(u => u.email === email);
       if (!user) return;
@@ -7415,7 +7428,13 @@
       document.getElementById('modalUserName').value = user.name;
       document.getElementById('modalUserEmail').value = user.email;
       document.getElementById('modalUserEmail').disabled = true; // Email es identificador único
-      document.getElementById('modalUserPassword').value = '';
+      const passInp = document.getElementById('modalUserPassword');
+      if (passInp) {
+        passInp.type = 'password';
+        passInp.value = user.password || '';
+      }
+      const eyeIcon = document.getElementById('modalUserPassEyeIcon');
+      if (eyeIcon) { eyeIcon.classList.remove('fa-eye-slash'); eyeIcon.classList.add('fa-eye'); }
       document.getElementById('modalUserRole').value = user.role;
       document.getElementById('modalUserBranch').value = user.branch;
       document.getElementById('modalUserStatus').value = user.status;
@@ -8793,7 +8812,12 @@ function exportFinancialSummary() {
           </div>
           <div>
             <label class="text-brandBeige uppercase tracking-wider text-[10px] block mb-1">Contraseña de Acceso</label>
-            <input type="password" id="modalUserPassword" placeholder="••••••••" class="w-full bg-brandDark border border-brandBorder text-white rounded-lg px-3.5 py-2.5 outline-none focus:border-brandGold">
+            <div class="relative">
+              <input type="password" id="modalUserPassword" placeholder="••••••••" class="w-full bg-brandDark border border-brandBorder text-white rounded-lg pl-3.5 pr-10 py-2.5 outline-none focus:border-brandGold">
+              <button type="button" onclick="toggleModalUserPassword()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-brandMuted hover:text-brandGold transition cursor-pointer" title="Mostrar u ocultar contraseña">
+                <i class="fa-solid fa-eye" id="modalUserPassEyeIcon"></i>
+              </button>
+            </div>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
