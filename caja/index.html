@@ -434,6 +434,26 @@
           </div>
         </div>
 
+        <!-- Opción de Venta Compartida (50% / 50%) -->
+        <div class="p-2.5 rounded-xl bg-[#140e0b] border border-brandBorder hover:border-brandGold/40 transition space-y-2">
+          <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-user-group text-sky-400 text-sm"></i>
+              <div>
+                <span class="text-xs font-semibold text-white block leading-tight">Venta Compartida</span>
+                <span class="text-[10px] text-brandMuted">Dividir venta con otro empleado (50% / 50%)</span>
+              </div>
+            </div>
+            <input type="checkbox" id="sharedSaleCheckbox" onchange="toggleSharedSaleUI(this.checked)" class="w-4 h-4 accent-sky-500 rounded cursor-pointer">
+          </label>
+          <div id="sharedSaleEmployeeBox" class="hidden pt-1.5 border-t border-brandBorder/60">
+            <label for="sharedEmployeeSelect" class="block text-[10px] uppercase tracking-wider text-brandMuted mb-1">Empleado con quien se comparte:</label>
+            <select id="sharedEmployeeSelect" class="w-full bg-[#1a120e] border border-brandBorder focus:border-brandGold rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none">
+              <option value="">Selecciona un empleado...</option>
+            </select>
+          </div>
+        </div>
+
         <!-- Opción de Ticket de Regalo -->
         <label data-perm-btn="caja_gift_ticket" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#140e0b] border border-brandBorder hover:border-brandGold/40 cursor-pointer select-none transition">
           <div class="flex items-center gap-2">
@@ -1636,6 +1656,7 @@
         document.getElementById('topbarBranchName').textContent = posUser.branch;
         document.getElementById('topbarShiftName').textContent = posUser.shift || 'Turno Activo';
         syncAdminUIState();
+        populateSharedEmployeesDropdown();
         if (typeof resetCajaInactivityTimer === 'function') resetCajaInactivityTimer();
         
         // Poner foco en el buscador principal sólo en computadoras (nunca en móvil)
@@ -1868,6 +1889,90 @@
       renderCart();
     }
 
+    function populateSharedEmployeesDropdown() {
+      const sel = document.getElementById('sharedEmployeeSelect');
+      if (!sel) return;
+      const previousVal = sel.value;
+      const fallbackNames = [
+        'Julian Emiliano',
+        'Mariana Márquez',
+        'Nelson Stheben Motoya Andrade',
+        'Ventas Mostrador',
+        'Dirección General',
+        'Almacén Central',
+        'Administrador de Caja'
+      ];
+      let erpUsers = [];
+      try {
+        const raw = localStorage.getItem('vizantino_erp_users_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) erpUsers = parsed;
+        }
+      } catch (e) {}
+
+      const currentEmail = (posUser && posUser.email) ? String(posUser.email).trim().toLowerCase() : '';
+      const currentName = (posUser && posUser.name) ? String(posUser.name).trim().toLowerCase() : '';
+      const seen = new Set();
+      const candidates = [];
+
+      erpUsers.forEach(u => {
+        if (!u || !u.name) return;
+        const status = String(u.status || 'Activo').toLowerCase();
+        if (status === 'inactivo' || status === 'suspendido') return;
+        const email = String(u.email || '').trim().toLowerCase();
+        const nameNorm = String(u.name).trim().toLowerCase();
+        if ((currentEmail && email === currentEmail) || (currentName && nameNorm === currentName)) return;
+        if (!seen.has(nameNorm)) {
+          seen.add(nameNorm);
+          candidates.push(String(u.name).trim());
+        }
+      });
+
+      fallbackNames.forEach(name => {
+        const nameNorm = name.trim().toLowerCase();
+        if (currentName && nameNorm === currentName) return;
+        if (!seen.has(nameNorm)) {
+          seen.add(nameNorm);
+          candidates.push(name);
+        }
+      });
+
+      sel.innerHTML = '<option value="">Selecciona un empleado...</option>' +
+        candidates.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+      if (previousVal && candidates.includes(previousVal)) {
+        sel.value = previousVal;
+      }
+    }
+
+    function toggleSharedSaleUI(enabled) {
+      const box = document.getElementById('sharedSaleEmployeeBox');
+      const sel = document.getElementById('sharedEmployeeSelect');
+      if (enabled) {
+        populateSharedEmployeesDropdown();
+        if (box) box.classList.remove('hidden');
+      } else {
+        if (box) box.classList.add('hidden');
+        if (sel) sel.value = '';
+      }
+    }
+
+    function getSelectedSharedEmployee() {
+      const cb = document.getElementById('sharedSaleCheckbox');
+      const sel = document.getElementById('sharedEmployeeSelect');
+      if (!cb || !cb.checked || !sel) return '';
+      return (sel.value || '').trim();
+    }
+
+    function resetSharedSaleUI() {
+      const cb = document.getElementById('sharedSaleCheckbox');
+      const box = document.getElementById('sharedSaleEmployeeBox');
+      const sel = document.getElementById('sharedEmployeeSelect');
+      if (cb) cb.checked = false;
+      if (box) box.classList.add('hidden');
+      if (sel) sel.value = '';
+    }
+
     async function clearCurrentCart() {
       if (cart.length === 0) return;
       const ok = await vpConfirm('¿Vaciar los productos del ticket actual?', 'Limpiar Ticket', 'Vaciar', 'Cancelar');
@@ -1875,6 +1980,7 @@
         cart = [];
         manualDiscount = { type: 'amount', value: 0 };
         activeGiftCredit = null;
+        resetSharedSaleUI();
         renderCart();
       }
     }
@@ -2026,6 +2132,15 @@
     }
 
     async function confirmAndFinishSale() {
+      const sharedCb = document.getElementById('sharedSaleCheckbox');
+      const sharedWith = getSelectedSharedEmployee();
+      if (sharedCb && sharedCb.checked && !sharedWith) {
+        await vpAlert('Selecciona el empleado con el que se comparte la venta.', 'Venta Compartida', 'warning');
+        return;
+      }
+      const baseSeller = posUser ? posUser.name : 'Ventas Mostrador';
+      const sellerDisplay = sharedWith ? `${baseSeller} + ${sharedWith} (50/50)` : baseSeller;
+
       const total = getCartNetTotal();
       const customer = 'Venta de Mostrador';
       const includeGiftTicket = !!document.getElementById('requireGiftTicketCheckbox')?.checked;
@@ -2105,7 +2220,10 @@
         address: getStoreAddressForBranch(branchName),
         phones: hardwareConfig.ticketPhones || '33 2908 9920',
         website: 'www.vizantinopiel.com',
-        seller: posUser ? posUser.name : 'Ventas Mostrador',
+        seller: sellerDisplay,
+        primarySeller: baseSeller,
+        sharedWith: sharedWith || null,
+        sharedSplit: sharedWith ? '50/50' : null,
         footer: hardwareConfig.ticketFooter || '¡Gracias por su compra!',
         includeGiftTicket
       };
@@ -2122,7 +2240,7 @@
       // Mostrar diseño visual del ticket en pantalla y enviar automáticamente a imprimir
       closeModal('paymentModal');
       openSaleTicketPreview(saleSnapshot);
-      dispatchTicketPrint(folio, customer, total, methodDetail, saleSnapshot.items, true, includeGiftTicket);
+      dispatchTicketPrint(folio, customer, total, methodDetail, saleSnapshot.items, true, includeGiftTicket, sellerDisplay);
 
       // Si se aplicó un Vale Electrónico, marcarlo como canjeado y limpiar crédito
       if (activeGiftCredit && activeGiftCredit.type === 'VOUCHER') {
@@ -2135,12 +2253,13 @@
       cart = [];
       const giftChk = document.getElementById('requireGiftTicketCheckbox');
       if (giftChk) giftChk.checked = false;
+      resetSharedSaleUI();
       renderCart();
       renderProductsGrid(currentSearchTerm);
       document.getElementById('currentTicketFolio').textContent = `VEN-0${ticketCounter}`;
     }
 
-    function printSaleTicketPDF(folio, customer, total, method, itemsSnapshot) {
+    function printSaleTicketPDF(folio, customer, total, method, itemsSnapshot, sellerOverride = '') {
       if (!window.jspdf || !window.jspdf.jsPDF) return;
       const { jsPDF } = window.jspdf;
       const widthMm = Number(hardwareConfig?.paperWidth) || 80;
@@ -2184,7 +2303,8 @@
       y += 4;
       doc.text(`Sucursal: ${posUser ? posUser.branch : 'Independencia'}`, 5, y);
       y += 4;
-      doc.text(`Atendido por: ${posUser ? posUser.name : 'Ventas Mostrador'}`, 5, y);
+      const resolvedSeller = sellerOverride || (lastCompletedSale && lastCompletedSale.folio === folio && lastCompletedSale.seller) || (posUser ? posUser.name : 'Ventas Mostrador');
+      doc.text(`Atendido por: ${resolvedSeller}`, 5, y);
       y += 4;
       doc.text(`Cliente: ${customer}`, 5, y);
 
@@ -2678,7 +2798,7 @@
       }
     }
 
-    async function printViaEscPosSerial(folio, customer, total, method, items, includeGiftTicket = false) {
+    async function printViaEscPosSerial(folio, customer, total, method, items, includeGiftTicket = false, sellerOverride = '') {
       if (!serialPrinterPort || !serialPrinterPort.writable) {
         return false;
       }
@@ -2702,6 +2822,7 @@
           '\x1B\x61\x00' + // Left
           `Folio: ${folio}\n` +
           `Fecha: ${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}\n` +
+          `Atendio: ${sellerOverride || (lastCompletedSale && lastCompletedSale.folio === folio && lastCompletedSale.seller) || (posUser ? posUser.name : 'Ventas Mostrador')}\n` +
           `Tipo: ${customer}\n` +
           '--------------------------------\n';
 
@@ -2776,28 +2897,30 @@
       }
     }
 
-    function dispatchTicketPrint(folio, customer, total, method, itemsSnapshot, forceAutoPrint = false, includeGiftTicket = false) {
+    function dispatchTicketPrint(folio, customer, total, method, itemsSnapshot, forceAutoPrint = false, includeGiftTicket = false, sellerOverride = '') {
       const mode = hardwareConfig.printerMode || 'thermal_print';
       if (mode === 'none' && !forceAutoPrint) return;
       const items = Array.isArray(itemsSnapshot) && itemsSnapshot.length > 0 ? itemsSnapshot : cart;
       const copies = Number(hardwareConfig.printerCopies) || 1;
+      const resolvedSeller = sellerOverride || (lastCompletedSale && lastCompletedSale.folio === folio && lastCompletedSale.seller) || (posUser ? posUser.name : 'Ventas Mostrador');
 
       if (mode === 'usb_serial' && serialPrinterPort) {
-        printViaEscPosSerial(folio, customer, total, method, items, includeGiftTicket).then(ok => {
-          if (!ok) printThermalTicketHTML(folio, customer, total, method, items, copies, includeGiftTicket);
+        printViaEscPosSerial(folio, customer, total, method, items, includeGiftTicket, resolvedSeller).then(ok => {
+          if (!ok) printThermalTicketHTML(folio, customer, total, method, items, copies, includeGiftTicket, resolvedSeller);
         });
         return;
       }
 
       if (forceAutoPrint || mode === 'thermal_print' || mode === 'both') {
-        printThermalTicketHTML(folio, customer, total, method, items, copies, includeGiftTicket);
+        printThermalTicketHTML(folio, customer, total, method, items, copies, includeGiftTicket, resolvedSeller);
       }
       if (mode === 'pdf' || mode === 'both') {
-        printSaleTicketPDF(folio, customer, total, method, items);
+        printSaleTicketPDF(folio, customer, total, method, items, resolvedSeller);
       }
     }
 
-    function printThermalTicketHTML(folio, customer, total, method, items, copies = 1, includeGiftTicket = false) {
+    function printThermalTicketHTML(folio, customer, total, method, items, copies = 1, includeGiftTicket = false, sellerOverride = '') {
+      const resolvedSeller = sellerOverride || (lastCompletedSale && lastCompletedSale.folio === folio && lastCompletedSale.seller) || (posUser ? posUser.name : 'Ventas Mostrador');
       const widthMm = Number(hardwareConfig.paperWidth) || 58;
       const printableMm = widthMm === 58 ? 42 : 68;
       const branchText = hardwareConfig.ticketHeader || (posUser ? `Sucursal ${posUser.branch}` : 'Sucursal Independencia');
@@ -2838,7 +2961,7 @@
           <div style="font-size:9.5px;line-height:1.35;margin-bottom:4px;">
             <div>Folio: ${folio}</div>
             <div>Fecha: ${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}</div>
-            <div>Atendió: ${posUser ? posUser.name : 'Ventas Mostrador'}</div>
+            <div>Atendió: ${resolvedSeller}</div>
             <div>Tipo: ${customer}</div>
           </div>
           <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:9.5px;border-top:1.5px dashed #000;border-bottom:1.5px dashed #000;margin:4px 0;">
@@ -2885,7 +3008,7 @@
           <div style="font-size:9.5px;line-height:1.35;margin-bottom:4px;">
             <div>Folio Ref.: ${folio}</div>
             <div>Fecha: ${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX')}</div>
-            <div>Atendió: ${posUser ? posUser.name : 'Ventas Mostrador'}</div>
+            <div>Atendió: ${resolvedSeller}</div>
           </div>
           <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:9.5px;border-top:1.5px dashed #000;border-bottom:1.5px dashed #000;margin:4px 0;">
             <thead>
@@ -3051,9 +3174,9 @@
       if (!lastCompletedSale) return;
       const s = lastCompletedSale;
       if (type === 'pdf') {
-        printSaleTicketPDF(s.folio, s.customer, s.total, s.method, s.items);
+        printSaleTicketPDF(s.folio, s.customer, s.total, s.method, s.items, s.seller || '');
       } else {
-        printThermalTicketHTML(s.folio, s.customer, s.total, s.method, s.items, Number(hardwareConfig.printerCopies) || 1, !!s.includeGiftTicket);
+        printThermalTicketHTML(s.folio, s.customer, s.total, s.method, s.items, Number(hardwareConfig.printerCopies) || 1, !!s.includeGiftTicket, s.seller || '');
       }
     }
 
