@@ -14,6 +14,9 @@
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
+  <!-- SheetJS para leer archivos Excel (.xlsx / .xls) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -3236,20 +3239,20 @@
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <!-- Subir CSV o descargar plantilla -->
+          <!-- Subir CSV / Excel o descargar plantilla -->
           <div class="p-3.5 rounded-xl bg-brandCard border border-brandBorder space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="font-semibold text-white">1. Archivo CSV</span>
+              <span class="font-semibold text-white">1. Archivo Excel o CSV</span>
               <button type="button" onclick="downloadBulkProductsTemplate()" class="text-[11px] text-brandGold hover:underline font-semibold cursor-pointer">
                 <i class="fa-solid fa-download mr-1"></i>Descargar Plantilla CSV
               </button>
             </div>
             <label class="flex items-center justify-center gap-2 p-3 rounded-lg border border-dashed border-brandGold/40 bg-brandDark/60 hover:bg-brandDark cursor-pointer text-brandBeige transition">
               <i class="fa-solid fa-cloud-arrow-up text-brandGold"></i>
-              <span>Seleccionar archivo .CSV / .TXT</span>
-              <input type="file" id="bulkCsvFileInput" accept=".csv,.txt" onchange="handleBulkCsvFileUpload(event)" class="hidden">
+              <span>Seleccionar archivo .XLSX, .XLS o .CSV</span>
+              <input type="file" id="bulkCsvFileInput" accept=".csv,.txt,.xlsx,.xls" onchange="handleBulkCsvFileUpload(event)" class="hidden">
             </label>
-            <p class="text-[10px] text-brandMuted">Columnas: <code class="text-zinc-300">nombre,categoria,sku,precio,costo,ind,alf,ton,descripcion</code></p>
+            <p class="text-[10px] text-brandMuted">Analiza automáticamente encabezados, categorías, precios, colores y existencias.</p>
           </div>
 
           <!-- Pegar desde Excel / Google Sheets -->
@@ -3264,6 +3267,8 @@
                       class="w-full bg-brandDark border border-brandBorder focus:border-brandGold rounded-lg p-2 text-[11px] font-mono text-white outline-none"></textarea>
           </div>
         </div>
+
+        <div id="bulkAnalysisBanner" class="hidden px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/35 text-emerald-300 text-[11px] flex items-center justify-between gap-2"></div>
 
         <!-- Barra de vista previa editable -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -5004,8 +5009,10 @@
       bulkImportRows = [];
       const ta = document.getElementById('bulkPasteTextarea');
       const fileInp = document.getElementById('bulkCsvFileInput');
+      const banner = document.getElementById('bulkAnalysisBanner');
       if (ta) ta.value = '';
       if (fileInp) fileInp.value = '';
+      if (banner) banner.classList.add('hidden');
       addBulkProductRow();
       openModal('bulkImportProductsModal');
     }
@@ -5027,6 +5034,8 @@
 
     function clearBulkImportRows() {
       bulkImportRows = [];
+      const banner = document.getElementById('bulkAnalysisBanner');
+      if (banner) banner.classList.add('hidden');
       renderBulkImportPreviewTable();
     }
 
@@ -5089,42 +5098,263 @@
       URL.revokeObjectURL(url);
     }
 
-    function parseBulkLinesToRows(rawText) {
-      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    function cleanBulkMoney(val) {
+      if (typeof val === 'number') return isNaN(val) ? 0 : val;
+      const cleaned = String(val || '').replace(/[$,\s]/g, '').replace(/[^0-9.-]/g, '');
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function normalizeBulkHeaderText(s) {
+      return String(s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s._-]/g, ' ')
+        .trim();
+    }
+
+    function mapSectionToCategory(rawText) {
+      const t = normalizeBulkHeaderText(rawText);
+      if (!t) return null;
+      if (/cartera|tarjetero|monedero|billetera/.test(t)) return 'Carteras';
+      if (/crossbody|neceser|mariconera|bandolera/.test(t)) return 'Crossbody';
+      if (/mochila|portafolio|backpack|maletin/.test(t)) return 'Mochilas';
+      if (/funda|calzado|zapato|bota|cinturon|accesorio|llavero|pasaporte/.test(t)) return 'Accesorios';
+      if (/bolsa|bolso|tote|bag/.test(t)) return 'Bolsos';
+      return null;
+    }
+
+    function parseCsvOrTsvToMatrix(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/).filter(l => l.trim() !== '');
       if (lines.length === 0) return [];
-      const parsed = [];
-      lines.forEach((line, idx) => {
-        const sep = line.includes('\t') ? '\t' : ',';
-        const cols = line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
-        if (idx === 0 && /nombre|producto|name/i.test(cols[0] || '')) return; // omitir encabezado
-        if (!cols[0]) return;
-        parsed.push({
-          name: cols[0],
-          category: cols[1] || 'Bolsos',
-          sku: cols[2] || '',
-          price: parseFloat(cols[3]) || 0,
-          cost: cols[4] !== undefined && cols[4] !== '' ? (parseFloat(cols[4]) || 0) : '',
-          ind: parseInt(cols[5], 10) || 0,
-          alf: parseInt(cols[6], 10) || 0,
-          ton: parseInt(cols[7], 10) || 0,
-          description: cols[8] || ''
-        });
+      const sample = lines.slice(0, 10).join('\n');
+      const tabCount = (sample.match(/\t/g) || []).length;
+      const semiCount = (sample.match(/;/g) || []).length;
+      const commaCount = (sample.match(/,/g) || []).length;
+      const sep = tabCount >= semiCount && tabCount >= commaCount && tabCount > 0 ? '\t' : (semiCount > commaCount ? ';' : ',');
+
+      return lines.map(line => {
+        if (sep === '\t') return line.split('\t').map(c => c.replace(/^"|"$/g, '').trim());
+        const row = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if (ch === sep && !inQuotes) {
+            row.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        row.push(cur.trim());
+        return row;
       });
-      return parsed;
+    }
+
+    function analyzeBulkMatrix(matrix, sourceName = '') {
+      if (!Array.isArray(matrix) || matrix.length === 0) return { rows: [], skipped: 0, detectedBranch: 'ind' };
+
+      let detectedBranch = 'ind';
+      let currentCategory = 'Bolsos';
+      let colMap = null;
+      let skipped = 0;
+      const parsed = [];
+
+      const findHeaderMap = (cols) => {
+        const norms = cols.map(normalizeBulkHeaderText);
+        const matches = norms.filter(h =>
+          /nombre|producto|modelo|articulo|descripcion|sku|codigo|clave|precio|costo|stock|existencia|cantidad|pzs|independencia|alfareros|tonala|color|foto|comentario/.test(h)
+        ).length;
+        if (matches < 2) return null;
+
+        const map = {
+          name: -1, category: -1, sku: -1, price: -1, cost: -1,
+          ind: -1, alf: -1, ton: -1, stock: -1, color: -1, comment: -1
+        };
+        norms.forEach((h, i) => {
+          if (!h) return;
+          if (map.name === -1 && /nombre|producto|modelo|articulo|item/.test(h)) map.name = i;
+          else if (map.category === -1 && /categoria|linea|departamento|tipo/.test(h)) map.category = i;
+          else if (map.sku === -1 && /sku|clave|codigo|barcode|ean/.test(h)) map.sku = i;
+          else if (map.price === -1 && /precio|venta|publico|p\.v/.test(h)) map.price = i;
+          else if (map.cost === -1 && /costo|compra|adquisicion/.test(h)) map.cost = i;
+          else if (map.ind === -1 && /independencia|^ind$/.test(h)) map.ind = i;
+          else if (map.alf === -1 && /alfareros|^alf$/.test(h)) map.alf = i;
+          else if (map.ton === -1 && /tonala|^ton$/.test(h)) map.ton = i;
+          else if (map.stock === -1 && /stock|existencia|cantidad|pzs|piezas|inventario|disp/.test(h)) map.stock = i;
+          else if (map.color === -1 && /color|tono/.test(h)) map.color = i;
+          else if (map.comment === -1 && /comentario|observacion|nota|detalle|descripcion/.test(h)) map.comment = i;
+        });
+        if (map.name === -1 && map.comment !== -1) map.name = map.comment;
+        return map;
+      };
+
+      matrix.forEach((rawCols) => {
+        const cols = rawCols.map(c => String(c ?? '').trim());
+        const nonEmpty = cols.filter(Boolean);
+        if (nonEmpty.length === 0) return;
+
+        const joined = nonEmpty.join(' ');
+        const normJoined = normalizeBulkHeaderText(joined);
+
+        // Detectar sucursal en el título del documento
+        if (/inventario/.test(normJoined)) {
+          if (/alfarero/.test(normJoined)) detectedBranch = 'alf';
+          else if (/tonal/.test(normJoined)) detectedBranch = 'ton';
+          else if (/independencia/.test(normJoined)) detectedBranch = 'ind';
+          skipped++;
+          return;
+        }
+
+        // Detectar fila de encabezados de tabla
+        const maybeHeader = findHeaderMap(cols);
+        if (maybeHeader) {
+          colMap = maybeHeader;
+          skipped++;
+          return;
+        }
+
+        // Detectar fila de sección / categoría (1 o 2 celdas de texto sin precio válido)
+        const mappedSec = mapSectionToCategory(nonEmpty[0]);
+        const hasAnyPositivePrice = cols.some((c, i) => i > 0 && cleanBulkMoney(c) >= 50);
+        if (mappedSec && nonEmpty.length <= 2 && !hasAnyPositivePrice) {
+          currentCategory = mappedSec;
+          skipped++;
+          return;
+        }
+
+        // Omitir totales o marcadores basura
+        if (/^(x|-|na|n\/a|total|subtotal|foto|\$0\.00)$/i.test(nonEmpty[0]) && nonEmpty.length <= 2) {
+          skipped++;
+          return;
+        }
+
+        // Extraer campos usando colMap si se detectó, o heurística inteligente
+        let name = '';
+        let category = currentCategory;
+        let sku = '';
+        let price = 0;
+        let cost = '';
+        let ind = 0, alf = 0, ton = 0;
+        let description = '';
+
+        if (colMap) {
+          if (colMap.name !== -1) name = cols[colMap.name] || '';
+          if (!name) {
+            // Fallback: primera celda descriptiva que no sea número ni "FOTO"
+            name = cols.find(c => c && !/^(foto|x|-)$/i.test(c) && !/^\$?\s*[\d,.]+$/.test(c)) || '';
+          }
+          if (colMap.category !== -1 && cols[colMap.category]) {
+            category = mapSectionToCategory(cols[colMap.category]) || cols[colMap.category];
+          }
+          if (colMap.sku !== -1) sku = cols[colMap.sku] || '';
+          if (colMap.price !== -1) price = cleanBulkMoney(cols[colMap.price]);
+          if (colMap.cost !== -1 && cols[colMap.cost]) cost = cleanBulkMoney(cols[colMap.cost]);
+          if (colMap.ind !== -1) ind = parseInt(cols[colMap.ind], 10) || 0;
+          if (colMap.alf !== -1) alf = parseInt(cols[colMap.alf], 10) || 0;
+          if (colMap.ton !== -1) ton = parseInt(cols[colMap.ton], 10) || 0;
+          if (colMap.stock !== -1 && colMap.ind === -1 && colMap.alf === -1 && colMap.ton === -1) {
+            const qty = parseInt(cols[colMap.stock], 10) || 0;
+            if (detectedBranch === 'alf') alf = qty;
+            else if (detectedBranch === 'ton') ton = qty;
+            else ind = qty;
+          }
+          const colorVal = colMap.color !== -1 ? cols[colMap.color] : '';
+          const commentVal = colMap.comment !== -1 && colMap.comment !== colMap.name ? cols[colMap.comment] : '';
+          description = [colorVal ? `Color: ${colorVal}` : '', commentVal].filter(Boolean).join(' · ');
+        } else {
+          // Modo sin encabezados (plantilla estándar o pegado rápido)
+          name = cols[0] || '';
+          category = (cols[1] && (mapSectionToCategory(cols[1]) || cols[1])) || currentCategory;
+          sku = cols[2] || '';
+          price = cleanBulkMoney(cols[3]);
+          cost = cols[4] !== undefined && cols[4] !== '' ? cleanBulkMoney(cols[4]) : '';
+          ind = parseInt(cols[5], 10) || 0;
+          alf = parseInt(cols[6], 10) || 0;
+          ton = parseInt(cols[7], 10) || 0;
+          description = cols[8] || '';
+        }
+
+        if (!name || /^(foto|x|-|total|subtotal|\$0\.00)$/i.test(name)) {
+          skipped++;
+          return;
+        }
+
+        parsed.push({ name, category, sku, price, cost, ind, alf, ton, description });
+      });
+
+      return { rows: parsed, skipped, detectedBranch, sourceName };
+    }
+
+    function showBulkAnalysisBanner(result) {
+      const banner = document.getElementById('bulkAnalysisBanner');
+      if (!banner) return;
+      if (!result || result.rows.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const branchLabel = result.detectedBranch === 'alf' ? 'Alfareros' : (result.detectedBranch === 'ton' ? 'Tonalá' : 'Independencia');
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <span><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Documento analizado${result.sourceName ? ` (<b>${result.sourceName}</b>)` : ''}: <b>${result.rows.length}</b> producto(s) detectado(s) · ${result.skipped} fila(s) de título/sección omitida(s) · Sucursal base: <b>${branchLabel}</b></span>`;
+    }
+
+    function parseBulkLinesToRows(rawText) {
+      const matrix = parseCsvOrTsvToMatrix(rawText);
+      const result = analyzeBulkMatrix(matrix);
+      showBulkAnalysisBanner(result);
+      return result.rows;
     }
 
     function handleBulkCsvFileUpload(event) {
       const file = event.target?.files?.[0];
       if (!file) return;
+      const isExcel = /\.(xlsx|xls)$/i.test(file.name);
       const reader = new FileReader();
-      reader.onload = (e) => {
-        const rows = parseBulkLinesToRows(e.target?.result || '');
-        if (rows.length > 0) {
-          bulkImportRows = rows;
-          renderBulkImportPreviewTable();
-        }
-      };
-      reader.readAsText(file, 'UTF-8');
+
+      if (isExcel) {
+        reader.onload = (e) => {
+          if (typeof XLSX === 'undefined') {
+            alert('No se pudo cargar el lector de Excel. Exporta el archivo como CSV e inténtalo de nuevo.');
+            return;
+          }
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          let combinedMatrix = [];
+          workbook.SheetNames.forEach(sheetName => {
+            const sheet = workbook.Sheets[sheetName];
+            const sheetRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            combinedMatrix = combinedMatrix.concat(sheetRows);
+          });
+          const result = analyzeBulkMatrix(combinedMatrix, file.name);
+          showBulkAnalysisBanner(result);
+          if (result.rows.length > 0) {
+            bulkImportRows = result.rows;
+            renderBulkImportPreviewTable();
+          } else {
+            alert('No se encontraron productos válidos dentro del archivo Excel.');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        reader.onload = (e) => {
+          const matrix = parseCsvOrTsvToMatrix(e.target?.result || '');
+          const result = analyzeBulkMatrix(matrix, file.name);
+          showBulkAnalysisBanner(result);
+          if (result.rows.length > 0) {
+            bulkImportRows = result.rows;
+            renderBulkImportPreviewTable();
+          } else {
+            alert('No se encontraron productos válidos dentro del archivo.');
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
     }
 
     function parseBulkProductsFromTextarea() {
